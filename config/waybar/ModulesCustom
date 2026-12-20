@@ -1,4 +1,20 @@
 {
+    "custom/codex": {
+        "exec": "$HOME/.config/waybar/scripts/codex-usage.py waybar",
+        "return-type": "json",
+        "format": "{}",
+        "interval": 5,
+        "tooltip": true
+    },
+
+    "custom/arch-server": {
+        "exec": "$HOME/.config/waybar/scripts/arch-server-status.py waybar",
+        "return-type": "json",
+        "format": "{}",
+        "interval": 10,
+        "tooltip": true
+    },
+
     "custom/power": {
 	"format": "⏻",
 	"on-click": "$HOME/.config/hypr/scripts/Wlogout.sh",

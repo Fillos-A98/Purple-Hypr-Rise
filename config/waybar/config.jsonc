@@ -15,7 +15,8 @@
     "clock"
   ],
   "modules-right": [
-    "custom/easyeffects",
+    "custom/codex",
+    "custom/arch-server",
     "pulseaudio",
     "hyprland/language"
   ],

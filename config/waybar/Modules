@@ -8,9 +8,9 @@
     },
     
     "clock": {
-        "format": "{:%I:%M %p}", // AM PM format
-        //"format": " {:%H:%M}",// 24H
-        "format-alt": "{:%A  |  %H:%M  |  %e %B}",
+        "format": "{:%H:%M:%S}",
+        "format-alt": "{:%A  |  %H:%M:%S  |  %e %B}",
+        "interval": 1,
         "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
      },
 
@@ -22,8 +22,8 @@
         "alsa_output.pci-0000_00_1f.3.analog-stereo": "",
         "alsa_output.pci-0000_00_1f.3.analog-stereo-muted": "",
         "headphone": "",
-        "hands-free": "",
-        "headset": "",
+        "hands-free": "",
+        "headset": "",
         "phone": "",
         "phone-muted": "",
         "portable": "",
@@ -105,7 +105,7 @@
 		"chromium": "",
 		"default": "",
 		"firefox": "",
-		"kdeconnect": "",
+		"kdeconnect": "",
 		"mopidy": "",
 		"mpv": "󰐹",
 		"spotify": "",
