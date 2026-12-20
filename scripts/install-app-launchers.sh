@@ -20,13 +20,16 @@ if [[ ! -f "$MINIMETERS" ]]; then
     exit 1
 fi
 
-mkdir -p "$APP_DIR" "$ICON_DIR/256x256/apps" "$ICON_DIR/512x512/apps"
+mkdir -p "$APP_DIR" "$ICON_DIR/256x256/apps" "$ICON_DIR/512x512/apps" "$ICON_DIR/scalable/apps"
 
 install -Dm644 "$ROOT/assets/icons/sklauncher.png" \
     "$ICON_DIR/512x512/apps/sklauncher.png"
 
 install -Dm644 "$ROOT/assets/icons/minimeters.png" \
     "$ICON_DIR/256x256/apps/minimeters.png"
+
+install -Dm644 "$ROOT/assets/icons/codex.svg" \
+    "$ICON_DIR/scalable/apps/codex.svg"
 
 cat > "$APP_DIR/sklauncher.desktop" <<DESKTOP
 [Desktop Entry]
@@ -53,6 +56,17 @@ StartupNotify=true
 DESKTOP
 
 gtk-update-icon-cache -f "$ICON_DIR" 2>/dev/null || true
+cat > "$APP_DIR/codex.desktop" <<'DESKTOP'
+[Desktop Entry]
+Name=Codex
+Comment=Open Codex in a terminal
+Exec=kitty -e codex
+Icon=codex
+Terminal=false
+Type=Application
+Categories=Development;
+DESKTOP
+
 update-desktop-database "$APP_DIR"
 
 echo "App launchers installed successfully."
