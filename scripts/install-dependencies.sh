@@ -49,6 +49,7 @@ PACMAN_PACKAGES=(
 
     # Utilities used by keybindings / config
     brightnessctl
+    python
 
     # Fonts used as fallbacks and for glyphs
     noto-fonts

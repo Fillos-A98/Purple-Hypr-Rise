@@ -54,8 +54,9 @@ hl.env("XCURSOR_SIZE", "24")
 hl.on("hyprland.start", function()
 --    hl.exec_cmd("nwg-dock-hyprland -d -hd 50 -l overlay -i 30 -a center -lp start -mb 20 -nolauncher")
     hl.exec_cmd("waybar")
-    hl.exec_cmd("mpvpaper -o 'no-audio --loop-file=inf --panscan=1' '*' /home/fillos/.config/hypr/wallpaper22.png")
     hl.exec_cmd("swaync")
+    hl.exec_cmd("~/.local/bin/ee-preset-overlay")
+    hl.exec_cmd("mpvpaper -o 'no-audio --loop-file=inf --panscan=1' '*' \"$HOME/.config/hypr/wallpaper22.png\"")
     hl.exec_cmd("swayosd-server")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("~/.cache/yay/hyprwave/hyprwave-1.0/hyprwave")
@@ -189,10 +190,24 @@ hl.animation({ leaf = "fadeLayersIn",  enabled = true, speed = 2.2,  bezier = "a
 hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.8,  bezier = "almostLinear" })
 
 hl.animation({ leaf = "workspaces",    enabled = true, speed = 4.0,  bezier = "easeOutQuint" })
-hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 3.5,  bezier = "easeOutQuint" })
-hl.animation({ leaf = "workspacesOut", enabled = true, speed = 3.5,  bezier = "easeOutQuint" })
+-- Cross-axis transition. Percentages are relative to the monitor width and height.
+hl.curve("deskEase", { type = "bezier", points = { {0.25, 0.1}, {0.25, 1} } })
+hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 3.4, bezier = "deskEase", style = "slidefadevert 10%" })
+hl.animation({ leaf = "workspacesOut", enabled = true, speed = 3.4, bezier = "deskEase", style = "slidefade 6%" })
+hl.animation({ leaf = "zoomFactor", enabled = true, speed = 1.6, bezier = "deskEase" })
 
-hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 8.0,  bezier = "quick" })
+-- Only pulse at normal magnification. Keep an existing accessibility zoom intact.
+local deskZoom, zoomReset = 1.035, nil
+hl.on("workspace.active", function()
+    if zoomReset or not hl.get_config("animations.enabled") or hl.get_config("cursor.zoom_factor") ~= 1 then return end
+    zoomReset = hl.timer(function()
+        zoomReset = nil
+        if math.abs(hl.get_config("cursor.zoom_factor") - deskZoom) < 0.0001 then
+            hl.config({ cursor = { zoom_factor = 1 } })
+        end
+    end, { type = "oneshot", timeout = 155 })
+    hl.config({ cursor = { zoom_factor = deskZoom } })
+end)
 -- Ref https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
 -- "Smart gaps" / "No gaps when only"
 -- uncomment all if you wish to use that.
@@ -305,7 +320,7 @@ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd("$HOME/.local/bin/memepicker"))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("hyprpicker | wl-copy"))
-hl.bind(mainMod .. " + GRAVE", hl.dsp.exec_cmd("easyeffects --bypass-toggle"))
+
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
@@ -401,3 +416,83 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
 -- Custom mouse cursor overlay
 os.execute([[pgrep -u "$USER" -f '[p]ython.*mouse-dot.py' >/dev/null || (python "$HOME/.local/bin/mouse-dot.py" >/tmp/mouse-dot.log 2>&1 &) ]])
+
+
+-- EasyEffects presets
+-- Keep the microphone preset next to the F8 indicator.
+do
+    local badge
+    function ee_preset_update(name)
+        if badge and badge:is_alive() then
+            if name ~= "" and name ~= "Noise Reduction" then
+                badge:set_text("EasyEffects  •  " .. name)
+                return
+            end
+            badge:dismiss()
+        end
+        badge = nil
+        if name == "" or name == "Noise Reduction" then return end
+        badge = hl.notification.create({
+            text = "EasyEffects  •  " .. name, color = "rgb(4ade80)",
+            font_size = 15, timeout = 5000
+        })
+        badge:pause()
+    end
+    hl.on("config.unload", function() ee_preset_update("") end)
+    hl.on("config.reloaded", function()
+        hl.exec_cmd("~/.local/bin/ee-preset-overlay")
+    end)
+end
+hl.bind("CTRL + F1", hl.dsp.exec_cmd('easyeffects -l "Reverberation"'))
+hl.bind("CTRL + F2", hl.dsp.exec_cmd('easyeffects -l "Noise Reduction"'))
+hl.bind("CTRL + F3", hl.dsp.exec_cmd('easyeffects -l "Pitch"'))
+
+-- OBS global scene switching
+hl.bind("CTRL + F5", hl.dsp.exec_cmd("\"$HOME/.local/bin/obs-scene\" scene switch 'Screen+Web'"))
+hl.bind("CTRL + F6", hl.dsp.exec_cmd("\"$HOME/.local/bin/obs-scene\" scene switch 'Web'"))
+
+hl.bind("SUPER + O", hl.dsp.exec_cmd("~/.local/bin/obs-start"))
+
+-- F8 toggles Enter repeat for the current window only.
+do
+    local interval = 50
+    local target, enter, badge, timer
+
+    local function stop()
+        timer:set_enabled(false)
+        target, enter = nil, nil
+        if badge then
+            badge:dismiss()
+            badge = nil
+        end
+    end
+
+    local function check_focus()
+        local w = hl.get_active_window()
+        if target and (not w or w.address ~= target) then stop() end
+    end
+
+    timer = hl.timer(function()
+        check_focus()
+        if not target then return end
+        if not badge:is_alive() then return stop() end
+        hl.dispatch(enter)
+    end, {timeout = interval, type = "repeat"})
+    timer:set_enabled(false)
+
+    hl.bind("F8", function()
+        if target then return stop() end
+        local w = hl.get_active_window()
+        if not w then return end
+        enter = hl.dsp.send_shortcut({mods = "", key = "Return", window = "address:" .. w.address})
+        badge = hl.notification.create({
+            text = "ENTER  •  " .. interval .. " мс   |   F8 — стоп",
+            color = "rgb(4ade80)", font_size = 15, timeout = 5000
+        })
+        badge:pause()
+        target = w.address
+        timer:set_enabled(true)
+    end)
+    hl.on("window.active", check_focus)
+    hl.on("config.unload", stop)
+end

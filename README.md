@@ -91,6 +91,7 @@ Back up your existing configuration, then copy the included configs:
 
 ```bash
 mkdir -p ~/.config
+install -Dm755 scripts/ee-preset-overlay ~/.local/bin/ee-preset-overlay
 cp -r config/* ~/.config/
 cp .bashrc ~/.bashrc
 cp .bash_profile ~/.bash_profile
@@ -104,6 +105,22 @@ chmod +x scripts/set-font.sh
 ```
 
 Log into Hyprland and adjust the machine-specific values before relying on the setup.
+
+### Hyprland indicators
+
+**F8** toggles Enter repeat every 50 ms for the focused window. Press F8 again or change focus to stop. The top-right indicator stays visible while repeat is active.
+
+The EasyEffects indicator follows the microphone preset, including changes made in the app. Start EasyEffects 8 and create or import the following input presets to use the shortcuts. The preset files are local to this setup.
+
+| Shortcut | Microphone preset | Indicator |
+| --- | --- | --- |
+| Ctrl + F1 | Reverberation | Reverberation |
+| Ctrl + F2 | Noise Reduction | Hidden |
+| Ctrl + F3 | Pitch | Pitch |
+
+Hyprland starts the Python helper automatically. It reads the local EasyEffects socket and hides the indicator when EasyEffects is unavailable.
+
+The OBS shortcuts use local helpers in `~/.local/bin`. Supply your own `obs-scene` for Ctrl + F5 and Ctrl + F6 and `obs-start` for Super + O, or remove those bindings. Keep OBS credentials out of the repository.
 
 ### Dolphin colors
 
@@ -132,6 +149,7 @@ Purple-Hypr-Rise/
 │   └── waybar/
 │   └── swaync/
 ├── scripts/
+│   ├── ee-preset-overlay
 │   ├── install-dependencies.sh
 │   └── set-font.sh
 ├── screenshots/

@@ -1,0 +1,60 @@
+#!/usr/bin/python
+"""Follow the active EasyEffects microphone preset for the Hyprland overlay."""
+import fcntl
+import os
+from pathlib import Path
+import socket
+import subprocess
+import time
+
+runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+server = runtime / "EasyEffectsServer"
+session = runtime / "hypr" / os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
+
+
+def read_preset():
+    # EasyEffects 8 local server, same query as easyeffects -a input.
+    try:
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(0.2)
+            client.connect(str(server))
+            client.sendall(b"get_last_loaded_preset:input\n")
+            with client.makefile("rb") as stream:
+                line = stream.readline(1024)
+        if not line.endswith(b"\n"):
+            return ""
+        name = line.decode().strip()
+    except (OSError, UnicodeError):
+        return ""
+    return "" if name.casefold() == "noise reduction" else name
+
+
+def update(name):
+    # Only numeric byte values enter the Lua expression, even for quoted names.
+    data = ",".join(str(b) for b in name[:60].encode())
+    try:
+        result = subprocess.run(["hyprctl", "eval", f"ee_preset_update(string.char({data}))"],
+                                capture_output=True, timeout=2)
+        return result.returncode == 0 and result.stdout.strip() == b"ok"
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def main():
+    lock = (session / "ee-preset.lock").open("a")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        # Restore the indicator immediately on config reload.
+        update(read_preset())
+        return
+    previous = None
+    while (session / ".socket.sock").exists():
+        current = read_preset()
+        if current != previous and update(current):
+            previous = current
+        time.sleep(0.3)
+
+
+if __name__ == "__main__":
+    main()
