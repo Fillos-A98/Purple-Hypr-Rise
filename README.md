@@ -24,6 +24,7 @@ A personal **Arch Linux + Hyprland** desktop configuration built around a deep-p
 - **Hyprland** — Lua-based configuration, animations, gestures, keybindings and window rules.
 - **Purple visual identity** — dark surfaces, vivid accents, transparency and blur.
 - **Waybar** — custom layout, modules, typography and styling.
+- **Dolphin** — Hypr Lavender matches the dark purple surfaces and lavender accents of Waybar.
 - **Kitty + Cava** — themed terminal and audio visualizer.
 - **Fastfetch** — customized system information display.
 - **Desktop integration** — Qt6ct, GTK font settings, clipboard history, notifications and OSD.
@@ -35,6 +36,7 @@ A personal **Arch Linux + Hyprland** desktop configuration built around a deep-p
 |---|---|
 | Compositor | Hyprland |
 | Bar | Waybar |
+| File manager | Dolphin |
 | Terminal | Kitty |
 | Launcher | Hyprlauncher, Rofi |
 | System info | Fastfetch |
@@ -103,10 +105,24 @@ chmod +x scripts/set-font.sh
 
 Log into Hyprland and adjust the machine-specific values before relying on the setup.
 
+### Dolphin colors
+
+Close Dolphin and back up any existing `~/.config/dolphinrc` and `~/.local/share/color-schemes/HyprLavender.colors` files. From the repository root, install the scheme and select it for Dolphin only.
+
+```bash
+install -Dm644 assets/color-schemes/HyprLavender.colors ~/.local/share/color-schemes/HyprLavender.colors
+kwriteconfig6 --file dolphinrc --group UiSettings --key ColorScheme HyprLavender
+```
+
+Reopen Dolphin with **Super + E**. To switch back, select your previous scheme from Dolphin’s color scheme menu.
+
 ## Repository layout
 
 ```text
 Purple-Hypr-Rise/
+├── assets/
+│   ├── color-schemes/
+│   └── icons/
 ├── config/
 │   ├── cava/
 │   ├── fastfetch/
