@@ -1,0 +1,120 @@
+#!/usr/bin/python
+"""Supervise a private headphone loopback using PipeWire graph events."""
+import json
+import os
+import select
+import subprocess as sp
+import time
+
+MIC = "alsa_input.usb-GXT_244_Microphone_GXT_244_Microphone_20200111-00.mono-fallback"
+DAC = "alsa_output.usb-C-Media_Electronics_Inc._USB_HIFI_AUDIO-00.analog-stereo"
+NAME = "mic-direct-monitor"
+IN, OUT = "input." + NAME, "output." + NAME
+PROPS = ("node.dont-move=true node.dont-fallback=true node.dont-reconnect=true "
+         "state.restore-props=false stream.dont-remix=false")
+COMMAND = ["pw-loopback", "-C", MIC, "-P", DAC, "-l", "6", "-n", NAME,
+           "-c", "1", "-m", "[ MONO ]", "-i", PROPS, "-o", PROPS]
+nodes, links = {}, {}
+
+
+def apply(batch):
+    for obj in batch:
+        key = obj["id"]
+        info = obj.get("info")
+        if info is None:
+            nodes.pop(key, None)
+            links.pop(key, None)
+        elif obj.get("type", "").endswith(":Node") and "props" in info:
+            nodes[key] = info["props"]
+        elif obj.get("type", "").endswith(":Link") and "output-node-id" in info:
+            links[key] = info["output-node-id"], info["input-node-id"]
+
+
+def block_reason():
+    for p in nodes.values():
+        kind = p.get("media.class", "")
+        label = " ".join(str(p.get(k, "")) for k in
+                         ("node.name", "media.name", "media.role", "application.name")).lower()
+        if kind.startswith(("Video/Source", "Stream/Input/Video")) and (
+                "screen" in label or "portal" in label or "xdp" in label or
+                "xdg-desktop" in label or "hyprland" in label or
+                kind.startswith("Video/Source") and not p.get("device.id")):
+            return "screen capture"
+        if kind == "Stream/Input/Audio" and (
+                str(p.get("stream.capture.sink")).lower() == "true" or
+                "screen" in label or "discord-screenaudio" in label):
+            return "desktop audio capture"
+    names = {i: p.get("node.name") for i, p in nodes.items()}
+    if MIC not in names.values() or DAC not in names.values():
+        return "waiting for USB devices"
+    for a, b in links.values():
+        src, dst = names.get(a), names.get(b)
+        if src == DAC or (src == OUT and dst != DAC):
+            return "headphone audio capture"
+        if dst == IN and src != MIC:
+            return "unexpected capture route"
+        if src == MIC and dst == DAC:
+            return "existing direct link"
+    return None
+
+
+def run():
+    watch = sp.Popen(["pw-dump", "-m", "-N"], stdout=sp.PIPE)
+    child = None
+    buf = b""
+    initial = True
+    resume = 0
+    status = None
+    try:
+        while True:
+            if select.select([watch.stdout], [], [], 0.5)[0]:
+                part = os.read(watch.stdout.fileno(), 131072)
+                if not part:
+                    raise RuntimeError("PipeWire monitor disconnected")
+                buf += part
+                while b"\n]\n" in buf:
+                    block, buf = buf.split(b"\n]\n", 1)
+                    apply(json.loads(block + b"]"))
+                    initial = False
+            if initial or buf.strip():
+                continue
+            now = time.monotonic()
+            if child and child.poll() is not None:
+                raise RuntimeError("loopback exited")
+            reason = block_reason()
+            ids = {p.get("node.name"): i for i, p in nodes.items()}
+            if not child and (IN in ids or OUT in ids):
+                reason = reason or "another monitor exists"
+            if reason:
+                if status != reason:
+                    print("Paused:", reason)
+                    status = reason
+                if child:
+                    child.terminate()
+                    child.wait(timeout=2)
+                    child = None
+                resume = now + 2
+            elif not child and now >= resume:
+                child = sp.Popen(COMMAND)
+                started = now
+                status = "starting"
+            elif child:
+                if status == "starting" and OUT in ids:
+                    sp.run(["wpctl", "set-volume", str(ids[OUT]), "75%"], check=True, timeout=2)
+                    status = "connecting"
+                pairs = list(links.values())
+                connected = (pairs.count((ids[MIC], ids.get(IN))) == 1 and
+                             pairs.count((ids.get(OUT), ids[DAC])) == 2)
+                if connected and status == "connecting":
+                    print("Direct mono to stereo, playback 75%")
+                    status = "running"
+                if not connected and now - started > 5:
+                    raise RuntimeError("missing direct links")
+    finally:
+        for proc in (child, watch):
+            if proc and proc.poll() is None:
+                proc.terminate()
+
+
+if __name__ == "__main__":
+    run()

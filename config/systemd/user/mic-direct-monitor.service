@@ -1,0 +1,14 @@
+[Unit]
+Description=Trust GXT 244 direct headphone sidetone with capture guard
+Wants=pipewire.service wireplumber.service
+After=pipewire.service wireplumber.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/python -u %h/.local/bin/mic-direct-monitor
+Restart=always
+RestartSec=3
+TimeoutStopSec=4
+
+[Install]
+WantedBy=default.target
