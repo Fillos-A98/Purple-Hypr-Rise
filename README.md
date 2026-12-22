@@ -23,19 +23,19 @@ A personal **Arch Linux + Hyprland** desktop configuration built around a deep-p
 
 - **Hyprland** — Lua-based configuration, animations, gestures, keybindings and window rules.
 - **Purple visual identity** — dark surfaces, vivid accents, transparency and blur.
-- **Waybar** — custom layout, modules, typography and styling.
+- **Waybar** — a centered clock and a small dropdown for the things I want close by.
 - **Dolphin** — Hypr Lavender matches the dark purple surfaces and lavender accents of Waybar.
 - **Kitty + Cava** — themed terminal and audio visualizer.
 - **Fastfetch** — customized system information display.
 - **Desktop integration** — Qt6ct, GTK font settings, clipboard history, notifications and OSD.
-- **Wallpaper setup** — animated wallpaper support through mpvpaper.
+- **Wallpaper setup** — a thumbnail picker in Waybar and wallpaper selection that sticks between sessions.
 
 ## Stack
 
 | Area | Components |
 |---|---|
 | Compositor | Hyprland |
-| Bar | Waybar |
+| Bar | Waybar, GTK 3, GTK Layer Shell, PyGObject |
 | File manager | Dolphin |
 | Terminal | Kitty |
 | Launcher | Hyprlauncher, Rofi |
@@ -106,6 +106,25 @@ chmod +x scripts/set-font.sh
 
 Log into Hyprland and adjust the machine-specific values before relying on the setup.
 
+### Waybar
+
+I like seeing the time. I don't need to watch every second go by. **Left-click the clock** to show seconds and click it again to hide them.
+
+Click the arrow next to the keyboard layout to open the tray.
+
+![Waybar tray with volume, Codex, server status, clock tools and wallpapers](screenshots/waybar-tray.png)
+
+- Scroll over the volume icon to adjust it in 5% steps. Click it to open Pavucontrol.
+- Hover over Codex or the server icon to check usage limits or server status.
+- Click the alarm icon for the alarm, timer and stopwatch. You can close the tray and the timer will keep running.
+- Click the picture icon to pick a wallpaper. Press **Esc** or click outside the tray to close it.
+
+The tray starts with Waybar. The Codex and server indicators use the local Codex CLI and Tailscale. If you use the server check, set `HOST` and `NAME` in `~/.config/waybar/scripts/arch-server-status.py` to match your setup.
+
+### Wallpapers
+
+Drop your PNG, JPEG, WebP or BMP files directly into `~/.config/hypr/` and open the picker. Click a thumbnail to apply it with mpvpaper. Hyprland loads your last pick on startup. If the file is gone, it falls back to the included `wallpaper22.png`.
+
 ### Hyprland indicators
 
 **F8** toggles Enter repeat every 50 ms for the focused window. Press F8 again or change focus to stop. The top-right indicator stays visible while repeat is active.
@@ -161,11 +180,11 @@ Purple-Hypr-Rise/
 ## Customization notes
 
 - Update the monitor name and resolution in the Hyprland configuration.
-- Change wallpaper paths and autostart commands to match your system.
+- Review the autostart commands and add your own wallpapers to `~/.config/hypr/`.
 - Install the fonts listed above separately; SF Pro Display and Unbounded Nerd Font are not installed by the dependency script.
 - Review keybindings and scripts before using them.
 
-The wallpaper shown in the earlier screenshots is available [here](https://drive.google.com/drive/folders/1ubTPX-AHSEwgFKzmN4rK6RSA_vKdBR9p?usp=sharing). The wallpaper itself is not included in this repository.
+The wallpaper shown in the earlier screenshots is available [here](https://drive.google.com/drive/folders/1ubTPX-AHSEwgFKzmN4rK6RSA_vKdBR9p?usp=sharing). The current setup ships with `wallpaper22.png`.
 
 ## License
 

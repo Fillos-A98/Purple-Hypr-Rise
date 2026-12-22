@@ -16,9 +16,6 @@
   ],
   "modules-right": [
     "custom/clock-tools",
-    "custom/codex",
-    "custom/arch-server",
-    "pulseaudio",
     "hyprland/language"
   ],
   "sway/window": {

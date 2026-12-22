@@ -166,3 +166,7 @@ tooltip label {
 #custom-clock-tools.active {
     color: #f2d477;
 }
+
+#custom-clock-tools:hover {
+    background: #584071;
+}

@@ -56,7 +56,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("waybar")
     hl.exec_cmd("swaync")
     hl.exec_cmd("~/.local/bin/ee-preset-overlay")
-    hl.exec_cmd("mpvpaper -o 'no-audio --loop-file=inf --panscan=1' '*' \"$HOME/.config/hypr/wallpaper22.png\"")
+    hl.exec_cmd("~/.config/waybar/scripts/wallpaper.py")
     hl.exec_cmd("swayosd-server")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("~/.cache/yay/hyprwave/hyprwave-1.0/hyprwave")
@@ -392,6 +392,12 @@ hl.window_rule({
     },
 
     no_focus = true,
+})
+
+hl.layer_rule({
+    name = "waybar-tray-instant",
+    match = { namespace = "^waybar-tray$" },
+    no_anim = true,
 })
 
 -- Layer rules also return a handle.

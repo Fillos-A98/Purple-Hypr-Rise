@@ -1,11 +1,12 @@
 {
     "custom/clock-tools": {
-        "exec": "$HOME/.config/waybar/scripts/clock-tools.py waybar",
+        "exec": "exec $HOME/.config/waybar/scripts/tray.py",
         "return-type": "json",
-        "format": "{}",
-        "interval": 1,
-        "on-click": "$HOME/.config/waybar/scripts/clock-tools.py menu",
-        "tooltip": true
+        "format": "",
+        "exec-on-event": false,
+        "restart-interval": 2,
+        "on-click": "pkill -USR1 -u $(id -u) -fx \"/usr/bin/python $HOME/.config/waybar/scripts/tray.py\"",
+        "tooltip": false
     },
 
     "custom/codex": {

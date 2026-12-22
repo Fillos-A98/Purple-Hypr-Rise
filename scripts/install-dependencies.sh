@@ -50,6 +50,9 @@ PACMAN_PACKAGES=(
     # Utilities used by keybindings / config
     brightnessctl
     python
+    python-gobject
+    gtk3
+    gtk-layer-shell
 
     # Fonts used as fallbacks and for glyphs
     noto-fonts

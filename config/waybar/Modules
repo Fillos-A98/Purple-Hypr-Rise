@@ -8,8 +8,8 @@
     },
     
     "clock": {
-        "format": "{:%H:%M:%S}",
-        "format-alt": "{:%A  |  %H:%M:%S  |  %e %B}",
+        "format": "{:%H:%M}",
+        "format-alt": "{:%H:%M:%S}",
         "interval": 1,
         "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
      },
