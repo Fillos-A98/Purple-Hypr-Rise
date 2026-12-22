@@ -132,7 +132,8 @@ tooltip label {
 
 
 #custom-codex,
-#custom-arch-server {
+#custom-arch-server,
+#custom-clock-tools {
     font-family: "JetBrainsMono Nerd Font Propo", "SF Pro Display";
     font-size: 14px;
     font-weight: 800;
@@ -160,4 +161,8 @@ tooltip label {
 #custom-codex.unknown,
 #custom-arch-server.unknown {
     color: #aaa5b3;
+}
+
+#custom-clock-tools.active {
+    color: #f2d477;
 }

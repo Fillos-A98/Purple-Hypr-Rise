@@ -1,4 +1,13 @@
 {
+    "custom/clock-tools": {
+        "exec": "$HOME/.config/waybar/scripts/clock-tools.py waybar",
+        "return-type": "json",
+        "format": "{}",
+        "interval": 1,
+        "on-click": "$HOME/.config/waybar/scripts/clock-tools.py menu",
+        "tooltip": true
+    },
+
     "custom/codex": {
         "exec": "$HOME/.config/waybar/scripts/codex-usage.py waybar",
         "return-type": "json",
