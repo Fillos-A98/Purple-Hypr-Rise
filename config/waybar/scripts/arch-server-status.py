@@ -12,8 +12,8 @@ import sys
 import tempfile
 import time
 
-HOST = "100.120.13.83"
-NAME = "Arch-server"
+HOST = os.environ.get("WAYBAR_SERVER_HOST", "").strip()
+NAME = os.environ.get("WAYBAR_SERVER_NAME", "Server")
 ICON = "󰒋"
 INTERVAL = 60
 CACHE = Path(os.environ.get("TAILSCALE_STATUS_CACHE", "~/.cache/waybar/arch-server.json")).expanduser()
@@ -24,7 +24,7 @@ def read_cache() -> dict:
     try:
         with CACHE.open("r", encoding="utf-8") as stream:
             value = json.load(stream)
-        return value if isinstance(value, dict) else {}
+        return value if isinstance(value, dict) and value.get("host") == HOST else {}
     except (OSError, ValueError):
         return {}
 
@@ -56,16 +56,16 @@ def tailscale_binary() -> str | None:
 def check_server() -> tuple[str, str]:
     binary = tailscale_binary()
     if not binary:
-        return "unknown", "Tailscale CLI недоступний"
+        return "unknown", "Tailscale CLI unavailable"
     try:
         status = subprocess.run([binary, "status", "--json"], capture_output=True, text=True, timeout=2)
         if status.returncode != 0:
-            return "unknown", "Tailscale не запущений"
+            return "unknown", "Tailscale is not running"
         info = json.loads(status.stdout)
         if info.get("BackendState") != "Running":
-            return "unknown", "Tailscale не запущений"
+            return "unknown", "Tailscale is not running"
     except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError):
-        return "unknown", "Tailscale не запущений"
+        return "unknown", "Tailscale is not running"
     try:
         ping = subprocess.run(
             [binary, "ping", "--c", "1", "--timeout", "2s", "--until-direct=false", HOST],
@@ -74,12 +74,12 @@ def check_server() -> tuple[str, str]:
             timeout=3,
         )
         if ping.returncode == 0 and "pong" in ping.stdout.casefold():
-            return "up", "доступний"
-        return "down", "недоступний"
+            return "up", "online"
+        return "down", "offline"
     except subprocess.TimeoutExpired:
-        return "down", "недоступний"
+        return "down", "offline"
     except OSError:
-        return "unknown", "Tailscale не запущений"
+        return "unknown", "Tailscale is not running"
 
 
 def refresh() -> None:
@@ -95,13 +95,13 @@ def refresh() -> None:
         now = int(time.time())
         if now - int(data.get("lastAttempt", 0)) < INTERVAL:
             return
-        data.update({"lastAttempt": now, "refreshing": True})
+        data.update({"host": HOST, "lastAttempt": now, "refreshing": True})
         write_cache(data)
         try:
             state, message = check_server()
             data.update({"state": state, "message": message, "lastSuccess": now})
         except Exception:
-            data.update({"state": "unknown", "message": "Стан невідомий"})
+            data.update({"state": "unknown", "message": "Status unknown"})
         finally:
             data["refreshing"] = False
             write_cache(data)
@@ -128,6 +128,10 @@ def request_refresh_if_due(data: dict) -> None:
 
 def main() -> int:
     mode = sys.argv[1] if len(sys.argv) > 1 else "waybar"
+    if not HOST:
+        if mode == "waybar":
+            print(json.dumps({"text": ICON, "tooltip": "Set WAYBAR_SERVER_HOST to enable the server check.", "class": "unknown"}))
+        return 0
     if mode == "refresh":
         refresh()
         return 0
@@ -138,9 +142,9 @@ def main() -> int:
     state = data.get("state") if data.get("lastSuccess") else "unknown"
     if state not in ("up", "down", "unknown"):
         state = "unknown"
-    text = {"up": "доступний", "down": "недоступний", "unknown": "стан невідомий"}[state]
-    if state == "unknown" and data.get("message") == "Tailscale не запущений":
-        text = "Tailscale не запущений"
+    text = {"up": "online", "down": "offline", "unknown": "status unknown"}[state]
+    if state == "unknown" and data.get("message") == "Tailscale is not running":
+        text = "Tailscale is not running"
     print(json.dumps({"text": ICON, "tooltip": f"{NAME}: {text}", "class": state}, ensure_ascii=False))
     return 0
 

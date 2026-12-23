@@ -11,7 +11,7 @@
         "format": "{:%H:%M}",
         "format-alt": "{:%H:%M:%S}",
         "interval": 1,
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
+        "tooltip": false
      },
 
    "pulseaudio": {
@@ -70,7 +70,7 @@
   "on-scroll-up": "hyprctl dispatch workspace e+1",
 	"on-scroll-down": "hyprctl dispatch workspace e-1",
        "persistent-workspaces": {
-             "*": 5
+             "*": [1, 2, 3, 4, 5, 6, 7]
        }
   },    
   

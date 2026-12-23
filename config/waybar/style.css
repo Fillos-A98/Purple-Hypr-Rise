@@ -35,15 +35,23 @@ tooltip label {
 }
 
 #language,
-
 #hyprland-language {
-    font-family: "SF Pro Display", "JetBrainsMono Nerd Font Propo";
+    font-family: "JetBrainsMono Nerd Font Mono";
+    min-width: 100px;
     font-size: 14px;
     font-weight: 800;
     background: alpha(#121212, 0.4);
     border-radius: 8px;
     padding: 0 5px;
     margin: 0 3px;
+}
+
+#workspaces button,
+#workspaces button label {
+    font-family: "JetBrainsMono Nerd Font Mono";
+    font-size: 14px;
+    font-weight: 800;
+    text-shadow: none;
 }
 
 #workspaces button {

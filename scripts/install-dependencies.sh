@@ -51,6 +51,7 @@ PACMAN_PACKAGES=(
     brightnessctl
     python
     python-gobject
+    python-cairo
     gtk3
     gtk-layer-shell
 

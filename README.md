@@ -23,7 +23,7 @@ A personal **Arch Linux + Hyprland** desktop configuration built around a deep-p
 
 - **Hyprland** — Lua-based configuration, animations, gestures, keybindings and window rules.
 - **Purple visual identity** — dark surfaces, vivid accents, transparency and blur.
-- **Waybar** — a centered clock and a small dropdown for the things I want close by.
+- **Waybar** — a centered clock and seven little tiles tucked behind one arrow.
 - **Dolphin** — Hypr Lavender matches the dark purple surfaces and lavender accents of Waybar.
 - **Kitty + Cava** — themed terminal and audio visualizer.
 - **Fastfetch** — customized system information display.
@@ -35,7 +35,7 @@ A personal **Arch Linux + Hyprland** desktop configuration built around a deep-p
 | Area | Components |
 |---|---|
 | Compositor | Hyprland |
-| Bar | Waybar, GTK 3, GTK Layer Shell, PyGObject |
+| Bar | Waybar, GTK 3, GTK Layer Shell, PyGObject, Pycairo |
 | File manager | Dolphin |
 | Terminal | Kitty |
 | Launcher | Hyprlauncher, Rofi |
@@ -58,7 +58,8 @@ The setup uses different typefaces for different parts of the desktop:
 |---|---|
 | Kitty | Unbounded Nerd Font |
 | Waybar | SF Pro Display |
-| Waybar fallback | JetBrainsMono Nerd Font Propo |
+| Workspaces and keyboard layout | JetBrainsMono Nerd Font Mono |
+| Tray icons | JetBrainsMono Nerd Font Propo |
 | Qt applications | Unbounded |
 | GTK interface | Noto Sans |
 
@@ -110,16 +111,39 @@ Log into Hyprland and adjust the machine-specific values before relying on the s
 
 I like seeing the time. I don't need to watch every second go by. **Left-click the clock** to show seconds and click it again to hide them.
 
-Click the arrow next to the keyboard layout to open the tray.
+I keep **A–G** on the bar even when they're empty. The layout indicator has enough room for both English and Ukrainian, so the tray stays put when I switch languages.
 
-![Waybar tray with volume, Codex, server status, clock tools and wallpapers](screenshots/waybar-tray.png)
+Click the arrow next to the keyboard layout. Each tile opens a panel on the left. Click the same tile again to put it away, or press **Esc** to close the whole tray.
 
-- Scroll over the volume icon to adjust it in 5% steps. Click it to open Pavucontrol.
-- Hover over Codex or the server icon to check usage limits or server status.
-- Click the alarm icon for the alarm, timer and stopwatch. You can close the tray and the timer will keep running.
-- Click the picture icon to pick a wallpaper. Press **Esc** or click outside the tray to close it.
+![Vertical Waybar tray with the calendar open](screenshots/waybar-tray.png)
 
-The tray starts with Waybar. The Codex and server indicators use the local Codex CLI and Tailscale. If you use the server check, set `HOST` and `NAME` in `~/.config/waybar/scripts/arch-server-status.py` to match your setup.
+| Tile | What it does |
+|---|---|
+| Sound | Scroll in 5% steps or click for the volume slider, mute and Pavucontrol. |
+| Wallpapers | Pick a wallpaper from the thumbnails. |
+| Clock tools | Set an alarm, start a timer or run the stopwatch. They keep running with the tray closed while Waybar is running. |
+| Calendar | Pick a day and type a note. Click the month heading to jump to another month or year. |
+| Codex | Check remaining usage and reset times. Requires the local Codex CLI. |
+| Server | Check whether a machine on your tailnet is reachable. |
+| Speed test | Measure download and upload speeds against Cloudflare. |
+
+The calendar starts on Monday. A mint line marks days with notes. Notes save as you type in `~/.local/state/waybar/calendar.sqlite3` (or under `$XDG_STATE_HOME`). Clear the field to remove a note.
+
+For the optional server check, install Tailscale and set `WAYBAR_SERVER_HOST` to your machine's Tailscale name or IP in Waybar's environment before starting it. Set `WAYBAR_SERVER_NAME` if you want a custom label. With no host set, the tile stays gray and skips the check.
+
+SwayNC popups sit in the bottom-right corner, leaving room for the tray. The notification center still opens at the top right.
+
+### Speed test
+
+![Download and upload gauges before a test](screenshots/speed-test.png)
+
+Opening the panel uses no test traffic. Click **Start test** to measure download and upload in Mbps. Click **Stop** or close the panel to cancel. A full run transfers up to 128 MB of test data. The numbers are an estimate for a single HTTPS connection to Cloudflare.
+
+I also use it from the terminal when I just want the numbers.
+
+```bash
+~/.config/waybar/scripts/speed_test.py
+```
 
 ### Wallpapers
 
@@ -165,13 +189,15 @@ Purple-Hypr-Rise/
 │   ├── hypr/
 │   ├── kitty/
 │   ├── qt6ct/
+│   ├── swaync/
 │   └── waybar/
-│   └── swaync/
+│       └── scripts/
 ├── scripts/
 │   ├── ee-preset-overlay
 │   ├── install-dependencies.sh
 │   └── set-font.sh
 ├── screenshots/
+├── tests/
 ├── .bashrc
 ├── .bash_profile
 └── README.md
@@ -185,6 +211,14 @@ Purple-Hypr-Rise/
 - Review keybindings and scripts before using them.
 
 The wallpaper shown in the earlier screenshots is available [here](https://drive.google.com/drive/folders/1ubTPX-AHSEwgFKzmN4rK6RSA_vKdBR9p?usp=sharing). The current setup ships with `wallpaper22.png`.
+
+## Checks
+
+Run the clock and speed test checks from the repository root. They use temporary state and simulated transfers.
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## License
 

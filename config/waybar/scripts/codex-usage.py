@@ -280,7 +280,7 @@ def waybar_output() -> None:
     if not complete:
         result = {
             "text": ICON,
-            "tooltip": "Ліміти Codex зараз недоступні",
+            "tooltip": "Codex limits are unavailable",
             "class": "unknown",
         }
     else:
@@ -289,12 +289,12 @@ def waybar_output() -> None:
         minimum = min(five_hour["remainingPercent"], daily["remainingPercent"])
         state = "limit-low" if minimum <= 20 else "limit-medium" if minimum <= 50 else "limit-high"
         tooltip = (
-            f"5-годинний ліміт\n"
-            f"Залишок: {five_hour['remainingPercent']}%\n"
-            f"Скидання: {local_time(five_hour['resetsAt'])}\n\n"
-            f"Денний ліміт\n"
-            f"Залишок: {daily['remainingPercent']}%\n"
-            f"Скидання: {local_time(daily['resetsAt'])}"
+            f"5-hour limit\n"
+            f"Remaining: {five_hour['remainingPercent']}%\n"
+            f"Resets: {local_time(five_hour['resetsAt'])}\n\n"
+            f"Daily limit\n"
+            f"Remaining: {daily['remainingPercent']}%\n"
+            f"Resets: {local_time(daily['resetsAt'])}"
         )
         result = {"text": ICON, "tooltip": tooltip, "class": state}
     print(json.dumps(result, ensure_ascii=False))

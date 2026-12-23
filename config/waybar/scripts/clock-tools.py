@@ -12,7 +12,7 @@ import time
 root = Path(os.environ["XDG_RUNTIME_DIR"])
 state = root / "waybar-clock.json"
 icon = "󰀠"
-names = {"alarm": "Будильник", "timer": "Таймер", "watch": "Секундомір"}
+names = {"alarm": "Alarm", "timer": "Timer", "watch": "Stopwatch"}
 
 
 def duration(seconds):
@@ -62,12 +62,12 @@ def update(action=None, value=None, poll=False):
         subprocess.Popen(["pw-play", "--volume=0.05", str(Path(__file__).with_name("soft-chime.wav"))],
                          stdout=subprocess.DEVNULL, start_new_session=True)
         subprocess.Popen(["notify-send", "-h", "boolean:suppress-sound:true", "-u", "critical", "-i", "alarm-symbolic",
-                          " · ".join(due), "Час вийшов"], stdout=subprocess.DEVNULL,
+                          " · ".join(due), "Time’s up"], stdout=subprocess.DEVNULL,
                          start_new_session=True)
     labels = {}
     if "alarm" in data:
         target = dt.datetime.fromtimestamp(data["alarm"])
-        labels["alarm"] = ("Завтра " if target.date() > dt.date.today() else "") + target.strftime("%H:%M")
+        labels["alarm"] = ("Tomorrow " if target.date() > dt.date.today() else "") + target.strftime("%H:%M")
     if "timer" in data:
         labels["timer"] = duration(max(0, math.ceil(data["timer"] - tick)))
     if "start" in data or "elapsed" in data:
@@ -75,46 +75,10 @@ def update(action=None, value=None, poll=False):
     return labels, "start" in data, elapsed
 
 
-def menu():
-    handle = (root / "waybar-clock-menu.lock").open("a+")
-    try:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        handle.write("x")
-        return
-    handle.truncate(0)
-    import gi
-    gi.require_version("Gtk", "3.0")
-    gi.require_version("GtkLayerShell", "0.1")
-    from gi.repository import Gtk, Gdk, GLib, GtkLayerShell as Layer
-    window = Gtk.Window()
-    Layer.init_for_window(window)
-    Layer.set_namespace(window, "clock-tools")
-    Layer.set_layer(window, Layer.Layer.OVERLAY)
-    for edge, margin in [(Layer.Edge.TOP, 6), (Layer.Edge.RIGHT, 14)]:
-        Layer.set_anchor(window, edge, True)
-        Layer.set_margin(window, edge, margin)
-    Layer.set_keyboard_mode(window, Layer.KeyboardMode.ON_DEMAND)
-    window.connect("destroy", Gtk.main_quit)
-    window.connect("key-press-event", lambda w, e: w.destroy() if e.keyval == Gdk.KEY_Escape else False)
-    css = Gtk.CssProvider()
-    css.load_from_data("""
-    * {font: bold 14px "SF Pro Display", "JetBrainsMono Nerd Font Propo"; color:#dcceff;}
-    window {background:transparent;}
-    #panel {background:#1b1425; border:1px solid #8b6aa9; border-radius:10px; padding:14px;}
-    button, spinbutton {background:#322641; border:none; border-radius:8px; box-shadow:none; text-shadow:none; min-height:28px; padding:0 9px;}
-    button:hover {background:#584071;}
-    button:disabled {color:#94889f;}
-    spinbutton {padding:0;}
-    spinbutton button {padding:0 3px; min-width:18px;}
-    spinbutton entry {padding:0 4px; min-width:20px;}
-    .value {color:#f2d477; font-family:monospace;}
-    separator {background:#493958; min-height:1px;}
-    """.encode())
-    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, 800)
+def clock_panel():
+    from gi.repository import Gtk, GLib
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-    box.set_name("panel")
-    window.add(box)
+    box.set_name("clock-panel")
 
     def row():
         line = Gtk.Box(spacing=6)
@@ -123,6 +87,7 @@ def menu():
 
     def button(line, title, callback):
         b = Gtk.Button(label=title)
+        b.set_focus_on_click(False)
         b.connect("clicked", callback)
         line.add(b)
         return b
@@ -136,8 +101,6 @@ def menu():
         values[key] = Gtk.Label()
         values[key].get_style_context().add_class("value")
         line.add(values[key])
-        if key == "alarm":
-            button(line, "×", lambda _: window.destroy())
         return row()
 
     def fields(line, defaults):
@@ -161,18 +124,18 @@ def menu():
 
     line = section("alarm")
     alarm = fields(line, [7, 0])
-    button(line, "Увімкнути", lambda _: apply("alarm", alarm()))
-    stops["alarm"] = button(line, "Вимкнути", lambda _: apply("off-alarm"))
+    button(line, "Set alarm", lambda _: apply("alarm", alarm()))
+    stops["alarm"] = button(line, "Cancel", lambda _: apply("off-alarm"))
     line = section("timer")
     timer = fields(line, [0, 5, 0])
     def seconds():
         h, m, s = timer()
         return h * 3600 + m * 60 + s
-    start = button(line, "Старт", lambda _: seconds() and apply("timer", seconds()))
-    stops["timer"] = button(line, "Стоп", lambda _: apply("off-timer"))
+    start = button(line, "Start", lambda _: seconds() and apply("timer", seconds()))
+    stops["timer"] = button(line, "Stop", lambda _: apply("off-timer"))
     line = section("watch")
-    toggle = button(line, "Старт", lambda _: apply("watch"))
-    button(line, "Скинути", lambda _: apply("reset"))
+    toggle = button(line, "Start", lambda _: apply("watch"))
+    button(line, "Reset", lambda _: apply("reset"))
 
     def refresh():
         labels, running, elapsed = update()
@@ -180,29 +143,32 @@ def menu():
             values[key].set_text(labels.get(key, "—"))
             stop.set_sensitive(key in labels)
         start.set_sensitive(bool(seconds()) and "timer" not in labels)
-        toggle.set_label("Пауза" if running else "Далі" if elapsed else "Старт")
+        toggle.set_label("Pause" if running else "Resume" if elapsed else "Start")
         values["watch"].set_text(duration(elapsed) + f".{int(elapsed*10)%10}")
         return True
 
-    def check_close():
-        if os.fstat(handle.fileno()).st_size:
-            window.destroy()
-            return False
-        return True
+    source = None
 
-    refresh()
-    window.show_all()
-    # Only destroy the window once Gtk.main is processing events.
-    GLib.timeout_add(80, check_close)
-    GLib.timeout_add(100, refresh)
-    Gtk.main()
+    def mapped(_):
+        nonlocal source
+        refresh()
+        source = GLib.timeout_add(100, refresh)
+
+    def unmapped(_):
+        nonlocal source
+        if source is not None:
+            GLib.source_remove(source)
+            source = None
+
+    box.connect("map", mapped)
+    box.connect("unmap", unmapped)
+    return box
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "menu":
-        menu()
-    else:
-        labels, running, _ = update(poll=True)
-        tooltip = "\n".join(f"{name}   {labels.get(k, '—')}" for k, name in names.items())
-        print(json.dumps({"text": icon, "tooltip": tooltip,
-                          "class": "active" if running or labels.keys() - {"watch"} else "idle"}, ensure_ascii=False))
+    if sys.argv[1:] != ["waybar"]:
+        sys.exit("Open clock controls from the Waybar tray.")
+    labels, running, _ = update(poll=True)
+    tooltip = "\n".join(f"{name}   {labels.get(k, '—')}" for k, name in names.items())
+    print(json.dumps({"text": icon, "tooltip": tooltip,
+                      "class": "active" if running or labels.keys() - {"watch"} else "idle"}, ensure_ascii=False))

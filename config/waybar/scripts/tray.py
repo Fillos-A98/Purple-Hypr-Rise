@@ -1,6 +1,7 @@
 #!/usr/bin/python
 from concurrent.futures import ThreadPoolExecutor
 import signal
+import runpy
 import json
 from pathlib import Path
 import subprocess as sp
@@ -11,6 +12,8 @@ import wallpaper
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gtk, Gdk, GLib, GLibUnix, GdkPixbuf, GtkLayerShell as Layer
+from tray_calendar import CalendarPanel
+from speed_test import SpeedPanel
 
 scripts = Path(__file__).parent
 window = Gtk.Window()
@@ -28,18 +31,38 @@ css = Gtk.CssProvider()
 css.load_from_data(b"""
 * {font: bold 15px "JetBrainsMono Nerd Font Propo", "SF Pro Display"; color:#dcceff;}
 window {background:transparent;}
-#panel, tooltip {background:#1b1425; border:1px solid #8b6aa9; border-radius:12px; padding:9px;}
+#tools, #content, tooltip {background:#1b1425; border:1px solid #8b6aa9; border-radius:12px; padding:9px;}
 button {background:#322641; border:1px solid transparent; border-radius:8px;
         padding:6px 10px; min-height:26px; min-width:20px; box-shadow:none; text-shadow:none;}
-button:hover, button:focus {background:#584071;}
-button.selected {border-color:#c8a6ff;}
+button:hover {background:#463456;}
+button:active {background:#60477c;}
+#tools {padding:8px;}
+#tools > button {min-width:72px; min-height:72px; padding:0; border-radius:13px;}
+#tools .glyph {font-size:25px; min-height:32px;}
+#tools > separator {background:#544064; min-height:1px; margin:2px 7px;}
+#tools > button.selected {background:#503769; border-color:#c4a1fc;}
+#content {min-width:260px;}
+#volume-percent {font:bold 13px "JetBrainsMono Nerd Font Mono"; min-width:32px;}
+#details {font-size:14px; padding:6px 3px;}
+scale trough {background:#483657; min-height:6px; border-radius:4px;}
+scale highlight {background:#bc9bea; border-radius:4px;}
+scale slider {background:#eadfff; min-width:16px; min-height:16px; border-radius:50%;}
+#clock-panel * {font-size:14px;}
+#clock-panel button, #clock-panel spinbutton {min-height:28px; padding:0 7px;}
+#clock-panel spinbutton {background:#322641; border:none; border-radius:8px; padding:0;}
+#clock-panel spinbutton button {padding:0 3px; min-width:18px;}
+#clock-panel spinbutton entry {padding:0 4px; min-width:20px;}
+#clock-panel button:disabled label {color:#94889f;}
+#clock-panel .value {color:#f2d477; font-family:monospace;}
+#clock-panel separator {background:#493958; min-height:1px;}
+button.selected {background:#584071; border-color:#c8a6ff; transition:none;}
 .up label, .limit-high label {color:#91d7a4;}
 .active label, .limit-medium label {color:#f2d477;}
 .down label, .limit-low label {color:#ff808b;}
 .unknown label {color:#aaa5b3;}
 """)
 Gtk.StyleContext.add_provider_for_screen(window.get_screen(), css, 800)
-panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+panel = Gtk.Box(spacing=8)
 panel.set_name("panel")
 panel.set_halign(Gtk.Align.END)
 panel.set_valign(Gtk.Align.START)
@@ -49,9 +72,14 @@ window.add(panel)
 
 
 def outside(w, event):
-    rect = panel.get_allocation()
-    if not (rect.x <= event.x < rect.x + rect.width and rect.y <= event.y < rect.y + rect.height):
-        w.hide()
+    # Child windows (e.g. spin buttons) report their own local coordinates.
+    if event.type != Gdk.EventType.BUTTON_PRESS or event.window != w.get_window():
+        return False
+    for widget in panel.get_children():
+        rect = widget.get_allocation()
+        if widget.get_visible() and rect.x <= event.x < rect.x + rect.width and rect.y <= event.y < rect.y + rect.height:
+            return
+    w.hide()
 
 
 window.connect("button-press-event", outside)
@@ -64,6 +92,7 @@ def launch(*args):
 
 def button(box, label, tooltip, action=None):
     b = Gtk.Button(label=label)
+    b.set_focus_on_click(False)
     b.set_tooltip_text(tooltip)
     if action:
         b.connect("clicked", lambda _: action())
@@ -71,13 +100,45 @@ def button(box, label, tooltip, action=None):
     return b
 
 
+def show_details(button=None):
+    global selected
+    if selected is not None:
+        selected.get_style_context().remove_class("selected")
+    selected = None if selected is button else button
+    details.hide()
+    sound.hide()
+    clock.hide()
+    calendar_panel.hide()
+    speed_panel.hide()
+    gallery_slot.hide()
+    content.hide()
+    if selected is None:
+        return
+    selected.get_style_context().add_class("selected")
+    content.show()
+    if selected is speed_button:
+        speed_panel.show()
+    elif selected is wallpaper_button:
+        gallery()
+    elif selected is calendar_button:
+        calendar_panel.today()
+        calendar_panel.show()
+    elif selected is timer:
+        clock.show()
+    elif selected is audio:
+        sound.show()
+        audio_jobs.submit(volume, revision)
+    else:
+        details.set_text(selected.summary)
+        details.show()
+
+
 def gallery():
-    row.hide()
-    for page in panel.get_children()[1:]:
+    for page in gallery_slot.get_children():
         page.destroy()
     page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-    panel.add(page)
-    button(page, "   Шпалери", "Назад", lambda: (page.hide(), row.show_all()))
+    gallery_slot.add(page)
+    gallery_slot.show()
     scroll = Gtk.ScrolledWindow()
     scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
     scroll.set_max_content_height(560)
@@ -89,9 +150,10 @@ def gallery():
                    and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".bmp"})
     previews = []
     if not paths:
-        grid.add(Gtk.Label(label="Додай зображення в ~/.config/hypr"))
+        grid.add(Gtk.Label(label="Add images to ~/.config/hypr"))
     for i, path in enumerate(paths):
         b = Gtk.Button()
+        b.set_focus_on_click(False)
         b.set_tooltip_text(path.name)
         b.connect("clicked", lambda _, p=path: launch(scripts / "wallpaper.py", p))
         if path == wallpaper.current():
@@ -119,19 +181,120 @@ def gallery():
     threading.Thread(target=load_images, daemon=True).start()
 
 
-row = Gtk.Box(spacing=6)
-panel.add(row)
-audio = button(row, "󰕾", "Звук · прокрутка ±5%", lambda: launch("pavucontrol"))
-audio.connect("button-press-event", lambda _, e: launch("pavucontrol") if e.button == 3 else False)
+content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+content.set_name("content")
+content.set_valign(Gtk.Align.START)
+content.set_no_show_all(True)
+panel.add(content)
+tools = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+tools.set_name("tools")
+tools.set_valign(Gtk.Align.START)
+panel.add(tools)
+
+
+def tool(title, glyph):
+    b = Gtk.Button()
+    b.set_focus_on_click(False)
+    b.get_accessible().set_name(title)
+    b.icon = Gtk.Label(label=glyph)
+    b.icon.get_style_context().add_class("glyph")
+    b.add(b.icon)
+    b.connect("clicked", show_details)
+    tools.add(b)
+    return b
+
+
+selected = None
+details = Gtk.Label(xalign=0)
+details.set_name("details")
+details.set_line_wrap(True)
+details.set_max_width_chars(25)
+details.set_no_show_all(True)
+content.add(details)
+window.connect("hide", lambda _: show_details())
+audio = tool("Sound", "󰕾")
+volume_icon = audio.icon
+percent = Gtk.Label(label="—%", xalign=1.0)
+percent.set_name("volume-percent")
+sound = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+content.add(sound)
+slider = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+slider.set_draw_value(False)
+slider.get_accessible().set_name("Volume")
+volume_line = Gtk.Box(spacing=8)
+volume_line.pack_start(slider, True, True, 0)
+volume_line.add(percent)
+sound.add(volume_line)
+mute = button(sound, "Mute", None, lambda: change_audio("set-mute", "toggle"))
+button(sound, "Open Pavucontrol", None, lambda: launch("pavucontrol"))
+sound.show_all()
+sound.hide()
+sound.set_no_show_all(True)
+clock = runpy.run_path(str(scripts / "clock-tools.py"))["clock_panel"]()
+content.add(clock)
+clock.show_all()
+clock.hide()
+clock.set_no_show_all(True)
+
+calendar_panel = CalendarPanel()
+content.add(calendar_panel)
+calendar_panel.show_all()
+calendar_panel.hide()
+calendar_panel.set_no_show_all(True)
+
+speed_panel = SpeedPanel()
+content.add(speed_panel)
+speed_panel.show_all()
+speed_panel.hide()
+speed_panel.set_no_show_all(True)
+
+gallery_slot = Gtk.Box()
+content.add(gallery_slot)
+gallery_slot.set_no_show_all(True)
 sink = "@DEFAULT_AUDIO_SINK@"
+pending = 0
+revision = 0
 
 
-def volume():
+def display_volume(level, muted, version):
+    if version != revision or pending:
+        return
+    icon = "󰖁" if muted else "󰕾" if level > 60 else "󰖀" if level > 30 else "󰕿"
+    volume_icon.set_text(icon)
+    percent.set_text(f"{level}%")
+    mute.set_label("Unmute" if muted else "Mute")
+    with slider.handler_block(slider_handler):
+        slider.set_value(level)
+
+
+def volume(version):
     result = sp.run(["wpctl", "get-volume", sink], capture_output=True, text=True)
     if result.returncode == 0:
-        level = round(float(result.stdout.split()[1]) * 100)
-        icon = "󰖁" if "MUTED" in result.stdout else "󰕾" if level > 60 else "󰖀" if level > 30 else "󰕿"
-        GLib.idle_add(audio.set_label, f"{icon} {level}%")
+        level = round(float(result.stdout.split()[1].replace(",", ".")) * 100)
+        GLib.idle_add(display_volume, level, "MUTED" in result.stdout, version)
+
+
+def change_audio(command, value):
+    global revision
+    revision += 1
+    audio_jobs.submit(sp.run, ["wpctl", command, sink, value], stdout=sp.DEVNULL)
+    audio_jobs.submit(volume, revision)
+
+
+def commit_slider():
+    global pending
+    pending = 0
+    change_audio("set-volume", f"{round(slider.get_value())}%")
+
+
+def slider_changed(scale):
+    global pending
+    percent.set_text(f"{round(scale.get_value())}%")
+    if not pending:
+        pending = GLib.timeout_add(65, commit_slider)
+
+
+slider_handler = slider.connect("value-changed", slider_changed)
 
 
 def adjust(_, event):
@@ -140,8 +303,7 @@ def adjust(_, event):
         if not event.delta_y:
             return False
         up = event.delta_y < 0
-    audio_jobs.submit(sp.run, ["wpctl", "set-volume", sink, "5%+" if up else "5%-"])
-    audio_jobs.submit(volume)
+    change_audio("set-volume", "5%+" if up else "5%-")
     return True
 
 
@@ -160,16 +322,21 @@ def periodically(pool, task, seconds):
         if future.done():
             future = pool.submit(task)
         return True
-    GLib.timeout_add_seconds(seconds, refresh)
+    GLib.timeout_add(seconds * 1000, refresh)
 
 
-def status(script, name, interval, action=None):
-    b = button(row, "…", name, action)
+def status(script, name, interval):
+    b = tool(name, "…")
+    b.summary = name + "…"
 
     def display(data):
-        b.set_label(data["text"])
-        b.set_tooltip_text(name + "\n" + data["tooltip"])
+        b.icon.set_text(data["text"])
+        b.summary = name + "\n" + data["tooltip"]
+        if selected is b and b is not timer:
+            details.set_text(b.summary)
         ctx = b.get_style_context()
+        if getattr(b, "last_class", None) == data["class"]:
+            return
         if hasattr(b, "last_class"):
             ctx.remove_class(b.last_class)
         b.last_class = data["class"]
@@ -188,24 +355,31 @@ def status(script, name, interval, action=None):
         GLib.idle_add(display, data)
 
     periodically(jobs, refresh, interval)
+    return b
 
 
 def toggle(*_):
     if window.get_visible():
         window.hide()
     else:
-        for page in panel.get_children()[1:]:
+        for page in gallery_slot.get_children():
             page.destroy()
+        gallery_slot.hide()
+        window.set_focus(None)
         window.show_all()
-        audio_jobs.submit(volume)
+        audio_jobs.submit(volume, revision)
     return True
 
 
 GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, toggle)
 signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGUSR1})
-periodically(audio_jobs, volume, 5)
-status("codex-usage.py", "Codex", 5)
-status("arch-server-status.py", "Сервер", 10)
-status("clock-tools.py", "Таймер", 1, lambda: launch(scripts / "clock-tools.py", "menu"))
-button(row, "󰸉", "Вибрати шпалери", gallery)
+periodically(audio_jobs, lambda: volume(revision), 5)
+wallpaper_button = tool("Wallpapers", "󰸉")
+tools.add(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+timer = status("clock-tools.py", "Clock tools", 1)
+calendar_button = tool("Calendar", "󰃭")
+tools.add(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+codex = status("codex-usage.py", "Codex", 5)
+server = status("arch-server-status.py", "Server", 10)
+speed_button = tool("Internet speed test", "󰓅")
 Gtk.main()

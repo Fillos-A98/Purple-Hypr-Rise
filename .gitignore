@@ -7,3 +7,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+__pycache__/
+*.pyc
+config/waybar/backups/
+config/hypr/.selected-wallpaper

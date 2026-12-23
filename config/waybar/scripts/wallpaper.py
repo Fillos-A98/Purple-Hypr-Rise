@@ -70,5 +70,5 @@ if __name__ == "__main__":
         try:
             apply(Path(sys.argv[1]) if len(sys.argv) > 1 else current())
         except Exception as error:
-            sp.run(["notify-send", "Не вдалося змінити шпалери", str(error)])
+            sp.run(["notify-send", "Could not change wallpaper", str(error)])
             raise
