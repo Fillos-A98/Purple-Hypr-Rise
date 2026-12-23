@@ -21,10 +21,10 @@
 ------------------
 
 hl.monitor({
-    output   = "HDMI-A-2",
-    mode     = "1920x1080@144",
+    output   = "",
+    mode     = "preferred",
     position = "auto",
-    scale    = 1,
+    scale    = "auto",
 })
 
 ---------------------
@@ -59,7 +59,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("~/.config/waybar/scripts/wallpaper.py")
     hl.exec_cmd("swayosd-server")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
-    hl.exec_cmd("~/.cache/yay/hyprwave/hyprwave-1.0/hyprwave")
+    hl.exec_cmd('test -x ~/.cache/yay/hyprwave/hyprwave-1.0/hyprwave && ~/.cache/yay/hyprwave/hyprwave-1.0/hyprwave')
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     hl.exec_cmd("sleep 2 && hyprctl eval 'hl.config({ cursor = { no_hardware_cursors = 1 } })'")
 end)
@@ -302,6 +302,7 @@ hl.device({
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("swaync-client -t"))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd([[notify-send -a "Hyprland" -i dialog-information -t 4000 "SwayNC test" "Notifications are working."]]))
 
 
 -- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
@@ -422,7 +423,7 @@ hl.window_rule({
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
 -- Custom mouse cursor overlay
-os.execute([[pgrep -u "$USER" -f '[p]ython.*mouse-dot.py' >/dev/null || (python "$HOME/.local/bin/mouse-dot.py" >/tmp/mouse-dot.log 2>&1 &) ]])
+os.execute([[test ! -f "$HOME/.local/bin/mouse-dot.py" || pgrep -u "$USER" -f '[p]ython.*mouse-dot.py' >/dev/null || (python "$HOME/.local/bin/mouse-dot.py" >/tmp/mouse-dot.log 2>&1 &) ]])
 
 
 -- EasyEffects presets
@@ -466,7 +467,7 @@ do
     local target, enter, badge, timer
 
     local function stop()
-        timer:set_enabled(false)
+        if timer then timer:set_enabled(false) end
         target, enter = nil, nil
         if badge then
             badge:dismiss()
@@ -479,13 +480,12 @@ do
         if target and (not w or w.address ~= target) then stop() end
     end
 
-    timer = hl.timer(function()
+    local function repeat_enter()
         check_focus()
         if not target then return end
         if not badge:is_alive() then return stop() end
         hl.dispatch(enter)
-    end, {timeout = interval, type = "repeat"})
-    timer:set_enabled(false)
+    end
 
     hl.bind("F8", function()
         if target then return stop() end
@@ -498,6 +498,10 @@ do
         })
         badge:pause()
         target = w.address
+        -- The config verifier runs without a compositor event loop.
+        if not timer then
+            timer = hl.timer(repeat_enter, {timeout = interval, type = "repeat"})
+        end
         timer:set_enabled(true)
     end)
     hl.on("window.active", check_focus)

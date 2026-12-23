@@ -39,7 +39,6 @@ button:active {background:#60477c;}
 #tools {padding:8px;}
 #tools > button {min-width:72px; min-height:72px; padding:0; border-radius:13px;}
 #tools .glyph {font-size:25px; min-height:32px;}
-#tools > separator {background:#544064; min-height:1px; margin:2px 7px;}
 #tools > button.selected {background:#503769; border-color:#c4a1fc;}
 #content {min-width:260px;}
 #volume-percent {font:bold 13px "JetBrainsMono Nerd Font Mono"; min-width:32px;}
@@ -186,21 +185,22 @@ content.set_name("content")
 content.set_valign(Gtk.Align.START)
 content.set_no_show_all(True)
 panel.add(content)
-tools = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+tools = Gtk.Grid(column_spacing=6, row_spacing=6, column_homogeneous=True, row_homogeneous=True)
 tools.set_name("tools")
 tools.set_valign(Gtk.Align.START)
 panel.add(tools)
 
 
-def tool(title, glyph):
+def tool(title, glyph, action=show_details):
     b = Gtk.Button()
     b.set_focus_on_click(False)
     b.get_accessible().set_name(title)
     b.icon = Gtk.Label(label=glyph)
     b.icon.get_style_context().add_class("glyph")
     b.add(b.icon)
-    b.connect("clicked", show_details)
-    tools.add(b)
+    b.connect("clicked", action)
+    index = len(tools.get_children())
+    tools.attach(b, index % 2, index // 2, 1, 1)
     return b
 
 
@@ -375,11 +375,10 @@ GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, toggle)
 signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGUSR1})
 periodically(audio_jobs, lambda: volume(revision), 5)
 wallpaper_button = tool("Wallpapers", "󰸉")
-tools.add(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
 timer = status("clock-tools.py", "Clock tools", 1)
 calendar_button = tool("Calendar", "󰃭")
-tools.add(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
 codex = status("codex-usage.py", "Codex", 5)
 server = status("arch-server-status.py", "Server", 10)
 speed_button = tool("Internet speed test", "󰓅")
+settings_button = tool("Settings", "", lambda _: launch(scripts / "purple-settings"))
 Gtk.main()

@@ -6,7 +6,8 @@
   "layer": "top",
   "position": "top",
   "margin-top": 5,
-  "width": 1900,
+  "margin-left": 10,
+  "margin-right": 10,
   "modules-left": [
     "hyprland/workspaces",
     "mpris"

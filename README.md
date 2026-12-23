@@ -2,23 +2,23 @@
 
 My **Arch Linux + Hyprland** desktop. I like purple, a quiet bar and a slightly transparent terminal.
 
-[Gallery](#gallery) · [Waybar](#waybar) · [Shortcuts](#shortcuts) · [Installation](#installation) · [Customization](#customization)
+[Gallery](#gallery) · [Waybar](#waybar) · [Wallpapers](#wallpapers) · [Displays](#displays) · [Shortcuts](#shortcuts) · [Installation](#installation) · [Customization](#customization)
 
 ## Gallery
 
-[![Full Hyprland desktop with Waybar, the purple Arch wallpaper and Fastfetch in Kitty](screenshots/desktop-overview.png)](screenshots/desktop-overview.png)
+[![Full Hyprland desktop with Waybar, the purple Arch wallpaper and Fastfetch in Kitty](screenshots/gallery/desktop.png)](screenshots/desktop-overview.png)
 
-**Desktop**  ·  [Kitty + Fastfetch close-up](screenshots/gallery/overview.png)  ·  [Wallpaper collection](https://drive.google.com/drive/folders/1ubTPX-AHSEwgFKzmN4rK6RSA_vKdBR9p?usp=sharing)
+**Desktop**  ·  [Full resolution](screenshots/desktop-overview.png)  ·  [Kitty + Fastfetch close-up](screenshots/gallery/overview.png)
 
-I keep the clock in the middle, workspaces on the left and most of the little tools behind one arrow on the right. Here's a closer look at the panels. On the desktop I open one at a time.
+I keep the clock in the middle and the workspaces on the left. The arrow next to the keyboard layout opens eight square tiles in two columns. Here's a closer look at the tray and three of the panels I use most.
 
-![Clock tools and speed gauges on the left, a monthly calendar in the middle and the seven Waybar tiles on the right](screenshots/gallery/tools.png)
+![Clock tools, speed gauges, calendar and the eight-tile Waybar tray](screenshots/gallery/tools.png)
 
 **Waybar**  ·  [Tray](screenshots/quick-tray.png)  ·  [Clock tools](screenshots/clock-tools.png)  ·  [Calendar](screenshots/calendar-notes.png)  ·  [Speed test](screenshots/speed-test-panel.png)
 
 ### Settings preview
 
-I tried the same colors on a settings home screen. It's a visual prototype. The cards don't change system settings, and the app isn't bundled with these dotfiles.
+Click the gear in the bottom-right corner to open [Settings](config/waybar/scripts/purple-settings). I built this home screen to try out the colors and layout. It shows a few details from your machine. The nine cards are a visual preview and don't change anything.
 
 <p align="center">
   <a href="screenshots/desktop-settings.png"><img src="screenshots/gallery/settings.png" width="82%" alt="Settings preview with a purple mountain landscape and nine category cards"></a>
@@ -30,17 +30,16 @@ I like seeing the time. I don't need to watch every second go by. **Left-click t
 
 **A–G** stay on the bar even when empty. The layout indicator has room for both English and Ukrainian, so the arrow stays put when I switch languages.
 
-Click the arrow next to the keyboard layout. Pick a tile to open its panel on the left, click it again to fold it away, or press **Esc** to close the tray.
+Click a tile to open its panel on the left. Click it again to fold it away, or press **Esc** to close the tray. The gear opens a separate window.
 
-| From top to bottom | What I use it for |
+| Left | Right |
 | --- | --- |
-| Sound | Scroll in 5% steps or click for the slider, mute and Pavucontrol. |
-| Wallpapers | Pick a thumbnail. The last selection comes back when Hyprland starts. |
-| Clock tools | Set an alarm, run a timer or use the stopwatch. Closing the tray keeps them running while Waybar is active. |
-| Calendar | Click the month heading to jump between months and years. Pick a day to write a note. |
-| Codex | Check remaining usage and reset times through the local Codex CLI. |
-| Server | Check whether a machine on my tailnet is reachable. |
-| Speed test | Measure download and upload speeds against Cloudflare. |
+| **Sound** · Scroll in 5% steps or click for volume, mute and Pavucontrol. | **Wallpapers** · Pick a thumbnail to change the background. |
+| **Clock tools** · Set an alarm, run a timer or start the stopwatch. | **Calendar** · Pick a day to write a note. Click the month heading to jump between months and years. |
+| **Codex** · Check usage limits and reset times with the local Codex CLI. | **Server** · Check a machine on your tailnet. |
+| **Speed test** · Measure download and upload speeds against Cloudflare. | **Settings** · Open the desktop settings preview. |
+
+Closing the tray keeps the alarm, timer and stopwatch running while Waybar is active.
 
 The calendar starts on Monday. A mint line marks days with notes. Notes save as you type in `~/.local/state/waybar/calendar.sqlite3`, or under `$XDG_STATE_HOME` if set. Clear the field to remove a note.
 
@@ -61,6 +60,29 @@ I also run it from Kitty when I just want the numbers.
 
 </details>
 
+## Wallpapers
+
+Add your own images directly to **`~/.config/hypr/`**. The picker reads PNG, JPEG, WebP and BMP files in that folder each time you open it. It skips subfolders.
+
+Open the tray and click the **picture tile** in the top-right corner. Click a thumbnail to apply it with mpvpaper. Hyprland remembers the filename in `~/.config/hypr/.selected-wallpaper`. If the file is gone, the included `wallpaper22.png` takes its place.
+
+## Displays
+
+My monitor runs at 144 Hz. Yours can use its own preferred mode. The [Hyprland config](config/hypr/hyprland.lua) matches any connector, lets each display choose its preferred resolution and refresh rate, and uses automatic positioning and scaling. Waybar follows the screen width with a 10 px margin on each side.
+
+**Preferred doesn't always mean fastest.** Run `hyprctl monitors all` to see the connector names and available modes. To pin a specific rate, keep the automatic rule and add a second one for your monitor. Here's my local example. Use it only if the connector and mode match your display.
+
+```lua
+hl.monitor({
+    output = "HDMI-A-2",
+    mode = "1920x1080@144",
+    position = "auto",
+    scale = 1,
+})
+```
+
+After editing `~/.config/hypr/hyprland.lua`, run `hyprctl reload` and check the active mode with `hyprctl monitors`.
+
 ## Shortcuts
 
 | Keys | Action |
@@ -69,6 +91,8 @@ I also run it from Kitty when I just want the numbers.
 | Super + 1–9 / 0 | Switch to workspace 1–9 or 10 |
 | Super + Shift + 1–9 / 0 | Move the focused window to that workspace |
 | Super + Tab | Jump to workspace 10 |
+| Super + N | Toggle the SwayNC notification center |
+| Super + Shift + N | Send a four-second test notification |
 | Super + V | Open clipboard history in Rofi |
 | Super + X | Select a region and edit the screenshot in Swappy |
 | Super + L | Lock the screen |
@@ -78,7 +102,7 @@ I also run it from Kitty when I just want the numbers.
 
 ## Installation
 
-These are my daily dotfiles. I use `HDMI-A-2` at 1920×1080 and 144 Hz. Check the [monitor settings and startup commands](config/hypr/hyprland.lua) before copying anything.
+These are my daily dotfiles for Arch Linux and Hyprland with Lua support. Review the [startup commands and keybindings](config/hypr/hyprland.lua) before copying anything. If you're updating an existing setup, back up your local display rules first.
 
 ### 1. Get the files
 
@@ -107,14 +131,18 @@ cp .bashrc ~/.bashrc
 cp .bash_profile ~/.bash_profile
 ```
 
+The gear works as soon as the Waybar scripts are in place. To add Settings to the application launcher too, install the desktop entry.
+
+```bash
+install -Dm644 assets/org.fillos.PurpleSettings.desktop ~/.local/share/applications/org.fillos.PurpleSettings.desktop
+```
+
 Review the copied settings before logging into Hyprland. I keep the [terminal](config/kitty/), [Fastfetch](config/fastfetch/), [Cava](config/cava/) and [SwayNC](config/swaync/) configs separate so they're easy to swap out.
 
 ## Customization
 
 <details>
-<summary><strong>Wallpapers and fonts</strong></summary>
-
-Drop PNG, JPEG, WebP or BMP files directly into `~/.config/hypr/`. If your last pick is missing, the wallpaper helper falls back to the included [wallpaper22.png](config/hypr/wallpaper22.png).
+<summary><strong>Fonts</strong></summary>
 
 | Where | Typeface |
 | --- | --- |

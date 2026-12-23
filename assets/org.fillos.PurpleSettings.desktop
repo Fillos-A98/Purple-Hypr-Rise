@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=System Settings
+Comment=Preview the desktop settings home screen
+Exec=sh -c "exec \\"\\$HOME/.config/waybar/scripts/purple-settings\\""
+Icon=preferences-system
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=System;Hyprland;Налаштування;Система;
+StartupWMClass=org.fillos.PurpleSettings
