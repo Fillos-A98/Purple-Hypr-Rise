@@ -13,8 +13,10 @@ A personal **Arch Linux + Hyprland** desktop configuration built around a deep-p
 </p>
 
 <p align="center">
-  <img src="screenshots/terminal-cava.png" alt="Kitty terminal and Cava" width="49%">
-  <img src="screenshots/desktop-apps.png" alt="Desktop applications" width="49%">
+  <img src="screenshots/desktop-apps.png" alt="Hyprland desktop with the system settings window" width="49%">
+  <img src="screenshots/terminal-cava.png" alt="Waybar clock and timer controls" width="49%">
+  <img src="screenshots/clock-tools.png" alt="Waybar alarm, timer and stopwatch controls" width="49%">
+  <img src="screenshots/calendar-notes.png" alt="Waybar calendar with a note field" width="49%">
 </p>
 
 ---
@@ -23,10 +25,11 @@ A personal **Arch Linux + Hyprland** desktop configuration built around a deep-p
 
 - **Hyprland** — Lua-based configuration, animations, gestures, keybindings and window rules.
 - **Purple visual identity** — dark surfaces, vivid accents, transparency and blur.
-- **Waybar** — a centered clock and seven little tiles tucked behind one arrow.
+- **Waybar** — a centered clock and seven little tiles tucked behind one arrow, with quick access to sound, wallpapers, timers and more.
 - **Dolphin** — Hypr Lavender matches the dark purple surfaces and lavender accents of Waybar.
 - **Kitty + Cava** — themed terminal and audio visualizer.
 - **Fastfetch** — customized system information display.
+- **Speed test** — live download and upload gauges, with results shown in Mbps.
 - **Desktop integration** — Qt6ct, GTK font settings, clipboard history, notifications and OSD.
 - **Wallpaper setup** — a thumbnail picker in Waybar and wallpaper selection that sticks between sessions.
 
@@ -115,7 +118,14 @@ I keep **A–G** on the bar even when they're empty. The layout indicator has en
 
 Click the arrow next to the keyboard layout. Each tile opens a panel on the left. Click the same tile again to put it away, or press **Esc** to close the whole tray.
 
-![Vertical Waybar tray with the calendar open](screenshots/waybar-tray.png)
+![Vertical Waybar tray with its seven tiles](screenshots/waybar-tray.png)
+
+The clock tools panel includes an alarm, timer and stopwatch. The calendar panel lets you add a note to a selected day.
+
+<p align="center">
+  <img src="screenshots/clock-tools.png" alt="Alarm, timer and stopwatch panel" width="49%">
+  <img src="screenshots/calendar-notes.png" alt="Calendar panel with a note field" width="49%">
+</p>
 
 | Tile | What it does |
 |---|---|
@@ -135,7 +145,7 @@ SwayNC popups sit in the bottom-right corner, leaving room for the tray. The not
 
 ### Speed test
 
-![Download and upload gauges before a test](screenshots/speed-test.png)
+![Speed test panel with download and upload results](screenshots/speed-test.png)
 
 Opening the panel uses no test traffic. Click **Start test** to measure download and upload in Mbps. Click **Stop** or close the panel to cancel. A full run transfers up to 128 MB of test data. The numbers are an estimate for a single HTTPS connection to Cloudflare.
 
@@ -210,7 +220,7 @@ Purple-Hypr-Rise/
 - Install the fonts listed above separately; SF Pro Display and Unbounded Nerd Font are not installed by the dependency script.
 - Review keybindings and scripts before using them.
 
-The wallpaper shown in the earlier screenshots is available [here](https://drive.google.com/drive/folders/1ubTPX-AHSEwgFKzmN4rK6RSA_vKdBR9p?usp=sharing). The current setup ships with `wallpaper22.png`.
+The screenshots show the current desktop, Waybar tray, clock tools, calendar notes and speed test. The wallpaper shown here is available [here](https://drive.google.com/drive/folders/1ubTPX-AHSEwgFKzmN4rK6RSA_vKdBR9p?usp=sharing); the setup ships with `wallpaper22.png`.
 
 ## Checks
 
