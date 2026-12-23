@@ -9,12 +9,11 @@ A personal **Arch Linux + Hyprland** desktop configuration built around a deep-p
 ## Preview
 
 <p align="center">
-  <img src="screenshots/desktop-main.png" alt="Purple-Hypr-Rise desktop" width="100%">
+  <img src="screenshots/desktop-overview.png" alt="Purple-Hypr-Rise desktop" width="100%">
 </p>
 
 <p align="center">
-  <img src="screenshots/desktop-apps.png" alt="Hyprland desktop with the system settings window" width="49%">
-  <img src="screenshots/terminal-cava.png" alt="Waybar clock and timer controls" width="49%">
+  <img src="screenshots/desktop-settings.png" alt="Hyprland desktop with the system settings window" width="49%">
   <img src="screenshots/clock-tools.png" alt="Waybar alarm, timer and stopwatch controls" width="49%">
   <img src="screenshots/calendar-notes.png" alt="Waybar calendar with a note field" width="49%">
 </p>
@@ -118,7 +117,7 @@ I keep **A–G** on the bar even when they're empty. The layout indicator has en
 
 Click the arrow next to the keyboard layout. Each tile opens a panel on the left. Click the same tile again to put it away, or press **Esc** to close the whole tray.
 
-![Vertical Waybar tray with its seven tiles](screenshots/waybar-tray.png)
+![Vertical Waybar tray with its seven tiles](screenshots/quick-tray.png)
 
 The clock tools panel includes an alarm, timer and stopwatch. The calendar panel lets you add a note to a selected day.
 
@@ -145,7 +144,7 @@ SwayNC popups sit in the bottom-right corner, leaving room for the tray. The not
 
 ### Speed test
 
-![Speed test panel with download and upload results](screenshots/speed-test.png)
+![Speed test panel with download and upload results](screenshots/speed-test-panel.png)
 
 Opening the panel uses no test traffic. Click **Start test** to measure download and upload in Mbps. Click **Stop** or close the panel to cancel. A full run transfers up to 128 MB of test data. The numbers are an estimate for a single HTTPS connection to Cloudflare.
 
