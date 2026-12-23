@@ -6,9 +6,9 @@ My **Arch Linux + Hyprland** desktop. I like purple, a quiet bar and a slightly 
 
 ## Gallery
 
-[![Fastfetch in a translucent Kitty window on the purple Arch desktop](screenshots/gallery/overview.png)](screenshots/desktop-overview.png)
+[![Full Hyprland desktop with Waybar, the purple Arch wallpaper and Fastfetch in Kitty](screenshots/desktop-overview.png)](screenshots/desktop-overview.png)
 
-**Kitty + Fastfetch**  ·  [Full desktop](screenshots/desktop-overview.png)  ·  [Wallpaper collection](https://drive.google.com/drive/folders/1ubTPX-AHSEwgFKzmN4rK6RSA_vKdBR9p?usp=sharing)
+**Desktop**  ·  [Kitty + Fastfetch close-up](screenshots/gallery/overview.png)  ·  [Wallpaper collection](https://drive.google.com/drive/folders/1ubTPX-AHSEwgFKzmN4rK6RSA_vKdBR9p?usp=sharing)
 
 I keep the clock in the middle, workspaces on the left and most of the little tools behind one arrow on the right. Here's a closer look at the panels. On the desktop I open one at a time.
 
