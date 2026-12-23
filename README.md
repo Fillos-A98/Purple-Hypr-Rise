@@ -13,9 +13,7 @@ A personal **Arch Linux + Hyprland** desktop configuration built around a deep-p
 </p>
 
 <p align="center">
-  <img src="screenshots/desktop-settings.png" alt="Hyprland desktop with the system settings window" width="49%">
-  <img src="screenshots/clock-tools.png" alt="Waybar alarm, timer and stopwatch controls" width="49%">
-  <img src="screenshots/calendar-notes.png" alt="Waybar calendar with a note field" width="49%">
+  <img src="screenshots/desktop-settings.png" alt="Hyprland desktop with the system settings window" width="72%">
 </p>
 
 ---
@@ -117,7 +115,9 @@ I keep **A–G** on the bar even when they're empty. The layout indicator has en
 
 Click the arrow next to the keyboard layout. Each tile opens a panel on the left. Click the same tile again to put it away, or press **Esc** to close the whole tray.
 
-![Vertical Waybar tray with its seven tiles](screenshots/quick-tray.png)
+<p align="center">
+  <img src="screenshots/quick-tray.png" alt="Vertical Waybar tray with its seven tiles" width="190">
+</p>
 
 The clock tools panel includes an alarm, timer and stopwatch. The calendar panel lets you add a note to a selected day.
 
