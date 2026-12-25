@@ -50,6 +50,11 @@ PACMAN_PACKAGES=(
     # Utilities used by keybindings / config
     brightnessctl
     python
+    iproute2
+    libpulse
+    librsvg
+    gdk-pixbuf2
+    procps-ng
     python-gobject
     python-cairo
     gtk3

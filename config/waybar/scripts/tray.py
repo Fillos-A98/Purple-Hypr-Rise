@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess as sp
 import threading
 import gi
+import sys
+sys.dont_write_bytecode = True
 import wallpaper
 
 gi.require_version("Gtk", "3.0")
@@ -145,11 +147,10 @@ def gallery():
     page.add(scroll)
     grid = Gtk.Grid(column_spacing=7, row_spacing=7)
     scroll.add(grid)
-    paths = sorted(p for p in wallpaper.folder.iterdir() if p.is_file()
-                   and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".bmp"})
+    paths = wallpaper.images()
     previews = []
     if not paths:
-        grid.add(Gtk.Label(label="Add images to ~/.config/hypr"))
+        grid.add(Gtk.Label(label="Add images to ~/.config/hypr/wallpapers/"))
     for i, path in enumerate(paths):
         b = Gtk.Button()
         b.set_focus_on_click(False)
@@ -380,5 +381,5 @@ calendar_button = tool("Calendar", "󰃭")
 codex = status("codex-usage.py", "Codex", 5)
 server = status("arch-server-status.py", "Server", 10)
 speed_button = tool("Internet speed test", "󰓅")
-settings_button = tool("Settings", "", lambda _: launch(scripts / "purple-settings"))
+settings_button = tool("Settings", "", lambda _: launch("gtk-launch", "org.fillos.PurpleSettings"))
 Gtk.main()

@@ -12,3 +12,8 @@ __pycache__/
 *.pyc
 config/waybar/backups/
 config/hypr/.selected-wallpaper
+
+# Only the bundled wallpaper belongs in Git.
+config/hypr/wallpapers/*
+!config/hypr/wallpapers/wallpaper22.png
+*.bak-*

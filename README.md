@@ -2,27 +2,32 @@
 
 My **Arch Linux + Hyprland** desktop. I like purple, a quiet bar and a slightly transparent terminal.
 
-[Gallery](#gallery) · [Waybar](#waybar) · [Wallpapers](#wallpapers) · [Displays](#displays) · [Shortcuts](#shortcuts) · [Installation](#installation) · [Customization](#customization)
+[Installation](#installation) · [Updates](#updates) · [Gallery](#gallery) · [Settings](#settings) · [Waybar](#waybar) · [Wallpapers](#wallpapers) · [Displays](#displays) · [Shortcuts](#shortcuts) · [Customization](#customization)
 
 ## Gallery
 
-[![Full Hyprland desktop with Waybar, the purple Arch wallpaper and Fastfetch in Kitty](screenshots/gallery/desktop.png)](screenshots/desktop-overview.png)
+[![Full Hyprland desktop with Waybar, the purple Arch wallpaper and Fastfetch in Kitty](screenshots/gallery/desktop.png)](screenshots/originals/desktop-overview.png)
 
-**Desktop**  ·  [Full resolution](screenshots/desktop-overview.png)  ·  [Kitty + Fastfetch close-up](screenshots/gallery/overview.png)
+**Desktop**  ·  [Full resolution](screenshots/originals/desktop-overview.png)  ·  [Kitty + Fastfetch close-up](screenshots/gallery/overview.png)
 
 I keep the clock in the middle and the workspaces on the left. The arrow next to the keyboard layout opens eight square tiles in two columns. Here's a closer look at the tray and three of the panels I use most.
 
 ![Clock tools, speed gauges, calendar and the eight-tile Waybar tray](screenshots/gallery/tools.png)
 
-**Waybar**  ·  [Tray](screenshots/quick-tray.png)  ·  [Clock tools](screenshots/clock-tools.png)  ·  [Calendar](screenshots/calendar-notes.png)  ·  [Speed test](screenshots/speed-test-panel.png)
+**Waybar**  ·  [Tray](screenshots/originals/quick-tray.png)  ·  [Clock tools](screenshots/originals/clock-tools.png)  ·  [Calendar](screenshots/originals/calendar-notes.png)  ·  [Speed test](screenshots/originals/speed-test-panel.png)
 
-### Settings preview
+## Settings
 
-Click the gear in the bottom-right corner to open [Settings](config/waybar/scripts/purple-settings). I built this home screen to try out the colors and layout. It shows a few details from your machine. The nine cards are a visual preview and don't change anything.
+I use **Super + I** for [Settings](scripts/purple-settings). The gear in the tray opens the same window. Click any card to get started. **Esc** takes you back.
 
-<p align="center">
-  <a href="screenshots/desktop-settings.png"><img src="screenshots/gallery/settings.png" width="82%" alt="Settings preview with a purple mountain landscape and nine category cards"></a>
-</p>
+[![Settings with nine desktop controls and a purple mountain landscape](screenshots/gallery/settings.png)](screenshots/gallery/settings.png)
+
+- **Display** lets you preview a resolution, refresh rate and scale on a single unrotated monitor. It reverts after ten seconds unless you confirm.
+- **Sound** has a mixer for running apps. **Network** shows live traffic. I keep the speed test in the tray.
+- **Appearance** has wallpaper previews, corner radius, gaps and opacity. **Input devices** covers keyboard layout, key repeat and pointer controls.
+- **Notifications**, **Default apps**, **Date & time** and **About** cover the rest, including calendar notes and live resource usage.
+
+Display effects, window styling and input adjustments last until Hyprland reloads. Save profiles to reuse those controls later.
 
 ## Waybar
 
@@ -37,7 +42,7 @@ Click a tile to open its panel on the left. Click it again to fold it away, or p
 | **Sound** · Scroll in 5% steps or click for volume, mute and Pavucontrol. | **Wallpapers** · Pick a thumbnail to change the background. |
 | **Clock tools** · Set an alarm, run a timer or start the stopwatch. | **Calendar** · Pick a day to write a note. Click the month heading to jump between months and years. |
 | **Codex** · Check usage limits and reset times with the local Codex CLI. | **Server** · Check a machine on your tailnet. |
-| **Speed test** · Measure download and upload speeds against Cloudflare. | **Settings** · Open the desktop settings preview. |
+| **Speed test** · Measure download and upload speeds against Cloudflare. | **Settings** · Open Settings. |
 
 Closing the tray keeps the alarm, timer and stopwatch running while Waybar is active.
 
@@ -62,7 +67,7 @@ I also run it from Kitty when I just want the numbers.
 
 ## Wallpapers
 
-Add your own images directly to **`~/.config/hypr/`**. The picker reads PNG, JPEG, WebP and BMP files in that folder each time you open it. It skips subfolders.
+Put PNG, JPEG, WebP or BMP files in **`~/.config/hypr/wallpapers/`**. I use **Settings → Appearance** for a larger preview before applying one. Images in the old `~/.config/hypr/` folder still work. If a filename appears in both places, the new folder wins.
 
 Open the tray and click the **picture tile** in the top-right corner. Click a thumbnail to apply it with mpvpaper. Hyprland remembers the filename in `~/.config/hypr/.selected-wallpaper`. If the file is gone, the included `wallpaper22.png` takes its place.
 
@@ -91,6 +96,7 @@ After editing `~/.config/hypr/hyprland.lua`, run `hyprctl reload` and check the 
 | Super + 1–9 / 0 | Switch to workspace 1–9 or 10 |
 | Super + Shift + 1–9 / 0 | Move the focused window to that workspace |
 | Super + Tab | Jump to workspace 10 |
+| Super + I | Open Settings |
 | Super + N | Toggle the SwayNC notification center |
 | Super + Shift + N | Send a four-second test notification |
 | Super + V | Open clipboard history in Rofi |
@@ -102,42 +108,60 @@ After editing `~/.config/hypr/hyprland.lua`, run `hyprctl reload` and check the 
 
 ## Installation
 
-These are my daily dotfiles for Arch Linux and Hyprland with Lua support. Review the [startup commands and keybindings](config/hypr/hyprland.lua) before copying anything. If you're updating an existing setup, back up your local display rules first.
-
-### 1. Get the files
+I use Arch Linux and the Lua version of Hyprland. Read the [startup commands and keybindings](config/hypr/hyprland.lua) first. The installer uses Python 3 and the standard Arch desktop paths under your home directory.
 
 ```bash
 git clone https://github.com/Fillos-A98/Purple-Hypr-Rise.git
 cd Purple-Hypr-Rise
+./install.sh --dry-run
+./install.sh --auto
 ```
 
-### 2. Review the packages
+Run this as your desktop user. **`--auto` installs the files now and adds a Git post-merge hook to this clone.** Only enable it for a checkout you trust. It runs the updated installer after a merge, including a fast-forward pull. It leaves custom hooks alone. For a one-time install, use `./install.sh` instead.
 
-The [dependency script](scripts/install-dependencies.sh) runs a full Arch upgrade with `pacman -Syu --needed` and installs the listed packages. It uses `yay` or `paru` for `mpvpaper` from the AUR. Without a helper, it prints the manual step.
+| What you see | What happens |
+| --- | --- |
+| `CREATE` | A missing file gets installed. |
+| `UPDATE` | An unchanged managed file gets backed up, then updated. |
+| `KEEP local` | Your copy differs. It stays yours, even on the first run. |
+| `SKIP` | A symlink or special path stays untouched. |
+
+The installer covers [app configs](config/), the bundled wallpaper, Settings, its launcher, the EasyEffects indicator and the Hypr Lavender color scheme. I keep shell startup files and the [optional microphone service](extras/microphone/) separate. It won't install packages or restart applications. Hyprland itself may detect changes to its config.
+
+**Already have dotfiles?** Review `./install.sh --dry-run --replace` first. Running `./install.sh --replace` backs up and overwrites **all conflicting regular files** in the plan, including your Hyprland config. Backups live in timestamped folders under `~/.local/state/purple-hypr-rise/`. Each backup mirrors your home directory. To restore a file, copy it from there to the same path under `~`.
+
+### Updates
+
+With automatic updates enabled, I just run this in the clone.
+
+```bash
+git pull --ff-only
+```
+
+Run `./install.sh` after a rebase, a branch switch or a manual download. You can also run it again to retry a failed update. `./install.sh --no-auto` removes the project's hook and leaves the installed files in place. Files removed upstream stay on disk for you to review.
+
+If you're upgrading from the old layout, check the `KEEP local` entries for Waybar, Settings and the desktop launcher together. The new Waybar config contains its own modules. Once you switch, the old `Modules` and `ModulesCustom` files are unused.
+
+### Packages
+
+Review [install-dependencies.sh](scripts/install-dependencies.sh) before running it. This separate step runs a full Arch upgrade with `sudo pacman -Syu --needed`. It uses `yay` or `paru` for `mpvpaper` from the AUR. Without a helper, it prints the manual step.
 
 ```bash
 bash scripts/install-dependencies.sh
 ```
 
-### 3. Copy what you want
+After installing, sign into Hyprland or reload the relevant apps. Open Settings with **Super + I**.
 
-**Back up your existing files first.** The commands below copy the whole setup and can overwrite matching files. For just the bar, start with [Waybar](config/waybar/) and its [scripts](config/waybar/scripts/).
+### Repository map
 
-```bash
-mkdir -p ~/.config
-install -Dm755 scripts/ee-preset-overlay ~/.local/bin/ee-preset-overlay
-cp -r config/* ~/.config/
-cp .bashrc ~/.bashrc
-cp .bash_profile ~/.bash_profile
-```
-
-The gear works as soon as the Waybar scripts are in place. To add Settings to the application launcher too, install the desktop entry.
-
-```bash
-install -Dm644 assets/org.fillos.PurpleSettings.desktop ~/.local/share/applications/org.fillos.PurpleSettings.desktop
-```
-
-Review the copied settings before logging into Hyprland. I keep the [terminal](config/kitty/), [Fastfetch](config/fastfetch/), [Cava](config/cava/) and [SwayNC](config/swaync/) configs separate so they're easy to swap out.
+| Directory | Contents |
+| --- | --- |
+| [config](config/) | Hyprland, Waybar, SwayNC, Kitty, Fastfetch, Cava, Qt6ct and Swappy |
+| [scripts](scripts/) | Installer, Settings and desktop helpers |
+| [assets](assets/) | Application launcher, icons and color scheme |
+| [extras](extras/) | Optional hardware-specific files |
+| [screenshots](screenshots/) | README gallery and original captures |
+| [tests](tests/) | Offline checks for installation, updates and Waybar |
 
 ## Customization
 
@@ -160,10 +184,9 @@ Install SF Pro Display and Unbounded Nerd Font separately. To apply the GTK font
 <details>
 <summary><strong>Dolphin and Hypr Lavender</strong></summary>
 
-Close Dolphin and back up `~/.config/dolphinrc` and any existing `~/.local/share/color-schemes/HyprLavender.colors`. From the repository root, install the scheme and select it for Dolphin only.
+The installer copies the color scheme. To use it in Dolphin, close Dolphin and back up `~/.config/dolphinrc` first.
 
 ```bash
-install -Dm644 assets/color-schemes/HyprLavender.colors ~/.local/share/color-schemes/HyprLavender.colors
 kwriteconfig6 --file dolphinrc --group UiSettings --key ColorScheme HyprLavender
 ```
 
@@ -192,10 +215,10 @@ Check the local `memepicker` binding and `hyprwave` startup path too. Both depen
 
 ## Checks
 
-The clock and speed test checks use temporary state and simulated transfers.
+The tests use temporary home directories, local Git clones and simulated transfers.
 
 ```bash
-python -m unittest discover -s tests -v
+python -B -m unittest discover -s tests -v
 ```
 
 ## License

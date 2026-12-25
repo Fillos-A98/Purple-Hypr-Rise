@@ -1,0 +1,1198 @@
+#!/usr/bin/python -B
+"""Purple Hypr Rise desktop settings."""
+import math
+import platform
+import random
+from pathlib import Path
+
+import cairo
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, GLib
+
+GLib.set_application_name("Settings")
+GLib.set_prgname("org.fillos.PurpleSettings")
+CSS = b"""
+* {font-family:"Noto Sans"; color:#f5eeff;}
+window {background:#17121f;}
+#header {background:#21192e; border-bottom:1px solid #392c49; padding:11px 19px;}
+#title {font-size:18px; font-weight:800;}
+button {background:#392b4c; border:1px solid #56406f; border-radius:10px; padding:7px 13px; box-shadow:none; text-shadow:none; font-size:13px; font-weight:700;}
+button:hover {background:#51386d;}
+button:disabled label {color:#9b8ba9;}
+button.accent {background:#593979; border-color:#be93f2;}
+button.accent:hover {background:#704b94;}
+entry {background:#30233f; border-radius:9px; padding:5px 10px;}
+menu, menuitem, popover {background:#292036;}
+menuitem:hover {background:#593979;}
+switch {background:#49375f; border-radius:16px;}
+switch:checked {background:#a372dc;}
+switch slider {background:#f7efff; border-radius:50%;}
+button#tile {background:transparent; border:none; padding:0;}
+#tile:hover .card {background:#322440; border-color:#976ac6;}
+scrolledwindow, viewport {background:transparent; border:none;}
+scale trough {background:#483657; min-height:6px; border-radius:5px;}
+scale highlight {background:#c4a2f7; border-radius:5px;}
+scale slider {background:#f4ebff; border-radius:50%; min-width:16px; min-height:16px;}
+#clock-panel button {padding:4px 7px;}
+#clock-panel spinbutton {background:#39294e; border:none; border-radius:7px;}
+#clock-panel spinbutton entry {padding:0 2px; min-width:20px;}
+#clock-panel spinbutton button {padding:1px 3px; min-width:18px;}
+#clock-panel .value {color:#f2d477;}
+separator {background:#534166; min-height:1px;}
+#close {background:transparent; border:none; box-shadow:none; border-radius:9px; padding:0; min-height:32px; min-width:32px;}
+#close:hover {background:#593552;}
+#body {padding:22px 26px 18px;}
+#hero {padding:0 26px;}
+#host {font-weight:800; font-size:27px; color:#fffaff;}
+#os {font-size:14px; font-weight:600; color:#e2d1fa;}
+#spec {font-size:12px; color:#c8b6e3;}
+#section {font-size:16px; font-weight:800; color:#e7d9ff; margin-top:4px;}
+#footer {font-size:12px; color:#ad9dbf;}
+.card {background:#251d32; border:1px solid #3a2e4b; border-radius:14px; padding:17px 14px;}
+.card-title {font-size:15px; font-weight:700;}
+.description {font-size:12px; color:#b9aaca;}
+.glyph {font-family:"JetBrainsMono Nerd Font Propo"; font-size:21px; color:#d1acff;}
+.badge {min-width:42px; min-height:42px; border-radius:12px;}
+.lilac {background:#453261; color:#d7b3ff;}
+.blue {background:#253954; color:#9bcaff;}
+.green {background:#213e40; color:#83e0cc;}
+.pink {background:#4d2949; color:#f4a9d9;}
+.gold {background:#473332; color:#ffc398;}
+#tile .description {font-weight:400; color:#cabed9;}
+#tile .card {padding:16px 14px;}
+#tile:active .card {background:#44305b;}
+#tile .badge {min-width:46px; min-height:46px; border-radius:14px;}
+#preview-panel {background:#2b213c; border:2px solid #bc93f4; border-radius:22px; padding:30px 38px;}
+#question {font-size:25px; font-weight:800; color:#ffffff;}
+#new-mode {font-size:20px; font-weight:700; color:#e3caff;}
+#old-mode {font-size:14px; color:#d2c5e4;}
+#remaining {font-size:15px; font-weight:700; color:#ffda9c;}
+#preview-panel button {font-size:16px; min-height:36px; border-radius:12px;}
+#preview-panel button.accent {background:#cfadff; border-color:#e0c5ff;}
+#preview-panel button.accent:hover {background:#e4cdff;}
+#preview-panel button.accent label {color:#241532;}
+progressbar trough, progressbar progress {border:none; border-radius:6px; min-height:8px;}
+progressbar trough {background:#48395e;}
+progressbar progress {background:#c4a0f6;}
+.metric {background:#1e182a; border-radius:10px; padding:10px 14px;}
+.metric-value {font-family:"Noto Sans Mono",monospace; font-size:15px; font-weight:700;}
+.download {color:#89edd4;}
+.upload {color:#95ccff;}
+button.wallpaper {padding:6px; border-radius:14px; border:2px solid #473657;} button.wallpaper:hover {border-color:#9872c1;} button.wallpaper.accent {border-color:#dfbcff; background:#654288;}
+#arch {font-size:52px; color:#e2caff;}
+"""
+
+
+def label(text, name=None, classes=()):
+    w = Gtk.Label(label=text, xalign=0)
+    if name:
+        w.set_name(name)
+    for cls in classes:
+        w.get_style_context().add_class(cls)
+    return w
+
+
+def box(vertical=False, spacing=0, name=None):
+    w = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL,
+                spacing=spacing)
+    if name:
+        w.set_name(name)
+    return w
+
+
+def landscape(area, cr):
+    w, h = area.get_allocated_width(), area.get_allocated_height()
+    for x, y, a in [(w-16,16,-1),(w-16,h-16,0),(16,h-16,1),(16,16,2)]:
+        cr.arc(x,y,16,a*math.pi/2,(a+1)*math.pi/2)
+    cr.close_path()
+    cr.clip()
+    grad = cairo.LinearGradient(0,0,w,h)
+    for stop, rgb in [(0,(.21,.14,.33)),(.47,(.29,.18,.48)),(1,(.46,.27,.65))]:
+        grad.add_color_stop_rgb(stop,*rgb)
+    cr.set_source(grad)
+    cr.paint()
+    rng = random.Random(53)
+    for _ in range(68):
+        cr.set_source_rgba(1,.92,1,rng.uniform(.2,.85))
+        cr.arc(w*rng.uniform(.46,1),rng.random()*h*.65,rng.uniform(.35,1.22),0,math.tau)
+        cr.fill()
+    x,y=w*.785,h*.42
+    halo=cairo.RadialGradient(x,y,20,x,y,104)
+    halo.add_color_stop_rgba(0,1,.65,.92,.5)
+    halo.add_color_stop_rgba(1,1,.65,.92,0)
+    cr.set_source(halo)
+    cr.paint()
+    cr.set_source_rgb(1,.84,.88)
+    cr.arc(x,y,29,0,math.tau)
+    cr.fill()
+    for layer,(color,base) in enumerate([((.56,.36,.74),.58),((.37,.22,.57),.72),((.25,.15,.41),.84),((.16,.10,.29),.96)]):
+        cr.set_source_rgb(*color)
+        cr.move_to(w*.38,h)
+        for i in range(25):
+            px=.38+.62*i/24
+            py=base+.10*math.sin(14*px+layer*1.8)+rng.uniform(-.085,.085)
+            cr.line_to(px*w, h*(py+max(0,.60-px)*2.8))
+        cr.line_to(w,h)
+        cr.fill()
+    fade=cairo.LinearGradient(w*.36,0,w*.64,0)
+    fade.add_color_stop_rgba(0,.27,.17,.44,1)
+    fade.add_color_stop_rgba(1,.27,.17,.44,0)
+    cr.set_source(fade)
+    cr.rectangle(w*.36,0,w*.64,h)
+    cr.fill()
+
+
+import json
+import os
+import runpy
+import shutil
+import subprocess as sp
+import sys
+import threading
+from datetime import datetime
+from gi.repository import GdkPixbuf, Pango
+
+SCRIPTS = Path.home()/".config/waybar/scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+
+def command(*args):
+    result = sp.run(args, capture_output=True, text=True, timeout=8,
+                    env={**os.environ, "LC_ALL": "C"})
+    out = result.stdout.strip()
+    if result.returncode or (args[0] == "hyprctl" and not out.startswith(("{","[","ok"))):
+        raise RuntimeError((result.stderr.strip() or out or "Command failed")[:160])
+    return out
+
+
+def hypr(*args):
+    return json.loads(command("hyprctl", "-j", *args))
+
+
+import re
+import time
+import tempfile
+from zoneinfo import ZoneInfo, available_timezones
+from gi.repository import Gio
+
+OPTIONS = {
+    "Display": [
+        ("Animations", "animations:enabled"),
+        ("Background blur", "decoration:blur:enabled"),
+        ("Blur radius", "decoration:blur:size", 1, 20, 1),
+        ("Blur passes", "decoration:blur:passes", 1, 5, 1),
+        ("Window shadows", "decoration:shadow:enabled"),
+        ("Shadow range", "decoration:shadow:range", 1, 40, 1),
+    ],
+    "Appearance": [
+        ("Corner radius", "decoration:rounding", 0, 40, 1),
+        ("Border width", "general:border_size", 0, 10, 1),
+        ("Inner gaps", "general:gaps_in", 0, 40, 1),
+        ("Outer gaps", "general:gaps_out", 0, 60, 1),
+        ("Active opacity", "decoration:active_opacity", .5, 1, .01),
+        ("Inactive opacity", "decoration:inactive_opacity", .3, 1, .01),
+    ],
+    "Input devices": [
+        ("Pointer speed", "input:sensitivity", -1, 1, .05),
+        ("Scroll speed", "input:scroll_factor", .1, 4, .1),
+        ("Natural scrolling", "input:natural_scroll"),
+        ("Left-handed mouse", "input:left_handed"),
+        ("Disable acceleration", "input:force_no_accel"),
+        ("Focus follows mouse", "input:follow_mouse", ["Click", "Follow", "Loose", "Strict"]),
+        ("Key repeat per second", "input:repeat_rate", 1, 80, 1),
+        ("Repeat delay (ms)", "input:repeat_delay", 100, 1200, 10),
+        ("Touchpad tap to click", "input:touchpad:tap_to_click"),
+        ("Touchpad natural scrolling", "input:touchpad:natural_scroll"),
+        ("Disable pad while typing", "input:touchpad:disable_while_typing"),
+    ],
+}
+
+TYPES = [
+    ("Web browser", ("x-scheme-handler/https","x-scheme-handler/http","text/html")),
+    ("File manager", ("inode/directory",)), ("Email", ("x-scheme-handler/mailto",)),
+    ("Text editor", ("text/plain",)), ("PDF documents", ("application/pdf",)),
+    ("Pictures", ("image/png","image/jpeg","image/webp")),
+    ("Music", ("audio/mpeg","audio/flac","audio/ogg")),
+    ("Videos", ("video/mp4","video/x-matroska","video/webm")),
+    ("ZIP archives", ("application/zip",)),
+]
+
+def options(name):
+    values = {}
+    for _, key, *rest in OPTIONS[name]:
+        try:
+            result = hypr("getoption",key)
+            if "css" in result:
+                values[key] = int(result["css"].split()[0])
+            else:
+                values[key] = next(result[t] for t in ("bool","float","int") if t in result)
+        except (RuntimeError,StopIteration,ValueError):
+            continue
+    return values
+
+def expression(values):
+    tree = {}
+    for path, value in values.items():
+        *parts, key = path.replace("-", "_").split(":")
+        node = tree
+        for part in parts:
+            node = node.setdefault(part,{})
+        node[key] = value
+    def lua(node):
+        if isinstance(node,dict):
+            return "{" + ", ".join(k+" = "+lua(v) for k,v in node.items()) + "}"
+        return json.dumps(node,allow_nan=False)
+    return "hl.config("+lua(tree)+")"
+
+def chooser(labels,index=0):
+    combo = Gtk.ComboBoxText()
+    for text in labels:
+        combo.append_text(text)
+    combo.set_active(index)
+    for cell in combo.get_cells():
+        cell.set_property("ellipsize",Pango.EllipsizeMode.END)
+        cell.set_property("width-chars",24)
+    combo.set_size_request(252,-1)
+    return combo
+
+def actions(*buttons):
+    line=box(spacing=8)
+    for b in buttons:
+        line.add(b)
+    return line
+
+def association(app,types):
+    config=Path(GLib.get_user_config_dir())/"mimeapps.list"
+    if config.exists():
+        root=Path(GLib.get_user_state_dir())
+        root.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(config,Path(tempfile.mkdtemp(prefix="settings-apps-",dir=root))/config.name)
+    for mime in types:
+        if not app.set_as_default_for_type(mime):
+            raise RuntimeError("Failed to set "+mime)
+
+def monitor_rule(m, mode, scale):
+    if not re.fullmatch(r"[\w.-]+",m["name"]) or not re.fullmatch(r"\d+x\d+@\d+(?:\.\d+)?",mode):
+        raise ValueError("Unknown display mode")
+    return ('hl.monitor({output="%s",mode="%s",scale=%.5f,position="%dx%d",transform=%d})'
+            % (m["name"],mode,scale,m["x"],m["y"],m["transform"]))
+
+# A separate watchdog survives a closed or crashed Settings window.
+WATCHDOG = """
+import select, subprocess, sys
+if not select.select([sys.stdin],[],[],15)[0] or sys.stdin.readline().strip() != 'keep':
+    subprocess.run(['hyprctl','eval',sys.argv[1]],check=True,timeout=6)
+"""
+
+# A consistent 24-unit grid keeps the icons independent of the installed fonts.
+PALETTE = {"lilac":"#d6b6ff","pink":"#ffacd3","blue":"#95ccff","green":"#89edd4","gold":"#ffd18c"}
+ICONS = {
+    "Display": '<rect x="2" y="3.5" width="20" height="14" rx="2.6"/><path d="M12 18v3M8 21h8M6 14h3"/>',
+    "Sound": '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5.5q6 6.5 0 13"/>',
+    "Network": '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 9h18M3 15h18"/>',
+    "Appearance": '<path d="M12 2.5a9.5 9.5 0 1 0 0 19q3 0 2-3t3-3q5 0 4.5-5Q20 2.5 12 2.5z"/><path stroke-width="3" d="M7 10h.1M11.5 7h.1M16.5 9h.1M7.5 15h.1"/>',
+    "Input devices": '<rect x="1.5" y="5" width="21" height="14" rx="2.6"/><path d="M5.5 9h.1m4 0h.1m4 0h.1m4 0h.1M5.5 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15.5h8"/>',
+    "Notifications": '<path d="M12 2v2M5 11a7 7 0 1 1 14 0q0 3 2 5v1H3v-1q2-2 2-5zM9.5 20q2.5 3 5 0"/>',
+    "Default apps": ''.join(f'<rect x="{x}" y="{y}" width="7" height="7" rx="2"/>' for x,y in [(3,3),(14,3),(3,14)])+'<path d="M14 17.5h7m-3.5-3.5v7"/>',
+    "Date & time": '<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l4 2.5"/>',
+    "About": '<circle cx="12" cy="12" r="9.5"/><path d="M10.5 11H12v6m-2 0h4M12 7.2v.3" stroke-width="2.25"/>',
+    "Settings": '<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',
+    "Download": '<path d="M12 3v15m-6-6 6 6 6-6M4 21h16"/>',
+    "Upload": '<path d="M12 18V3m-6 6 6-6 6 6M4 21h16"/>',
+}
+
+def icon_image(title,color="lilac",pixels=26):
+    svg=(f'<svg xmlns="http://www.w3.org/2000/svg" width="{pixels}" height="{pixels}" viewBox="0 0 24 24" '
+         f'fill="none" stroke="{PALETTE[color]}" stroke-width="1.8" stroke-linejoin="round" '
+         f'stroke-linecap="round">{ICONS[title]}</svg>')
+    loader=GdkPixbuf.PixbufLoader.new_with_type("svg")
+    loader.write(svg.encode())
+    loader.close()
+    return Gtk.Image.new_from_pixbuf(loader.get_pixbuf())
+
+def mode_text(mode):
+    resolution,hz=mode.split("@")
+    return f'{resolution.replace("x"," × ")}  ·  {float(hz):g} Hz'
+
+def display_text(m):
+    mode="{}x{}@{:.2f}".format(m["width"],m["height"],m["refreshRate"])
+    return f'{mode_text(mode)}  ·  {100*m["scale"]:g}%'
+
+
+from functools import lru_cache
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+
+images_pool=ThreadPoolExecutor(max_workers=2,thread_name_prefix="wallpaper")
+
+@lru_cache(maxsize=24)
+def wallpaper_preview(path,mtime,length):
+    key=hashlib.sha256(f"{path}:{mtime}:{length}".encode()).hexdigest()
+    folder=Path(GLib.get_user_cache_dir())/"purple-settings"/"wallpapers"
+    cached=folder/(key+".png")
+    if cached.is_file():
+        try:
+            return GdkPixbuf.Pixbuf.new_from_file(str(cached))
+        except GLib.Error:
+            pass
+    # Fill the frame like mpvpaper's panscan, without stretching the source.
+    width,height=768,432
+    pix=GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path),1536,1536,True).apply_embedded_orientation()
+    w,h=pix.get_width(),pix.get_height()
+    cw,ch=min(w,max(1,round(h*width/height))),min(h,max(1,round(w*height/width)))
+    crop=pix.new_subpixbuf((w-cw)//2,(h-ch)//2,cw,ch)
+    result=crop.scale_simple(width,height,GdkPixbuf.InterpType.BILINEAR)
+    try:
+        folder.mkdir(parents=True,exist_ok=True,mode=0o700)
+        with tempfile.NamedTemporaryFile(dir=folder,delete=False) as temp:
+            result.savev(temp.name,"png",["compression"],["1"])
+        Path(temp.name).replace(cached)
+    except (GLib.Error,OSError):
+        pass
+    return result
+
+def picture(pix,width,height):
+    view=Gtk.DrawingArea()
+    view.set_size_request(width,height)
+    view.set_halign(Gtk.Align.CENTER)
+    def draw(_,cr):
+        cr.new_sub_path()
+        for x,y,a in [(width-9,9,-90),(width-9,height-9,0),(9,height-9,90),(9,9,180)]:
+            cr.arc(x,y,9,math.radians(a),math.radians(a+90))
+        cr.close_path()
+        cr.clip()
+        cr.scale(width/pix.get_width(),height/pix.get_height())
+        Gdk.cairo_set_source_pixbuf(cr,pix,0,0)
+        cr.paint()
+    view.connect("draw",draw)
+    return view
+
+def network_counters():
+    data={}
+    for line in Path("/proc/net/dev").read_text().splitlines()[2:]:
+        name,values=line.split(":",1)
+        fields=values.split()
+        data[name.strip()]=(int(fields[0]),int(fields[8]))
+    return time.monotonic(),data
+
+def size(value):
+    for unit in ("B","KiB","MiB","GiB","TiB"):
+        if value<1024: break
+        value/=1024
+    return f"{value:.0f} B" if unit=="B" else f"{value:.1f} {unit}"
+
+
+def read_page(name):
+    if name == "Display":
+        return hypr("monitors"), options(name)
+    if name == "Sound":
+        rows = []
+        for title, device in (("Output","@DEFAULT_AUDIO_SINK@"),("Microphone","@DEFAULT_AUDIO_SOURCE@")):
+            try:
+                volume = command("wpctl","get-volume",device)
+                info = command("wpctl","inspect",device)
+                desc = next((s.split("=",1)[1].strip(' "') for s in info.splitlines()
+                             if "node.description =" in s), "Default device")
+                rows.append((title,device,desc,round(100*float(volume.split()[1])),"MUTED" in volume))
+            except (RuntimeError,ValueError,IndexError):
+                rows.append((title,device,None,0,False))
+        devices={}
+        streams=[]
+        try:
+            for kind in ("sink","source"):
+                choices=json.loads(command("pactl","-f","json","list",kind+"s"))
+                devices[kind]=(command("pactl","get-default-"+kind),
+                               [d for d in choices if not d["name"].endswith(".monitor")])
+            streams=json.loads(command("pactl","-f","json","list","sink-inputs"))
+        except (OSError,RuntimeError,ValueError):
+            pass
+        return rows,devices,streams
+    if name == "Network":
+        return json.loads(command("ip","-j","address","show","up")), json.loads(command("ip","-j","route","show","default"))
+    if name == "Appearance":
+        import wallpaper
+        images = wallpaper.images()
+        return wallpaper.current(), images, options(name)
+    if name == "Input devices":
+        return hypr("devices"), options(name)
+    if name == "Notifications":
+        return command("swaync-client","-D")=="true", command("swaync-client","-c")
+    if name == "About":
+        disk=shutil.disk_usage(Path.home())
+        return [("Device name",platform.node()),("Operating system",platform.freedesktop_os_release()["PRETTY_NAME"]),
+                ("Kernel",platform.release()),("Processor",next((s.split(':',1)[1].strip()
+                 for s in Path("/proc/cpuinfo").read_text().splitlines() if s.startswith("model name")),platform.machine())),
+                ("Memory",f"{int(Path('/proc/meminfo').read_text().split()[1])/1048576:.1f} GiB"),
+                ("Home storage",f"{disk.free/2**30:.1f} GiB free of {disk.total/2**30:.1f} GiB"),
+                ("Session",os.getenv("XDG_CURRENT_DESKTOP","Hyprland"))]
+
+
+def action(text, callback, accent=False):
+    b=Gtk.Button(label=text)
+    if accent:
+        b.get_style_context().add_class("accent")
+    b.connect("clicked", lambda _:callback())
+    return b
+
+
+def subtitle(text):
+    w=label(text,classes=["description"])
+    w.set_ellipsize(Pango.EllipsizeMode.END)
+    w.set_tooltip_text(text)
+    return w
+
+
+def card(title, desc=None, control=None):
+    container=box(True,10)
+    container.get_style_context().add_class("card")
+    row=box(spacing=12)
+    section=box(True,3)
+    section.set_valign(Gtk.Align.CENTER)
+    section.add(label(title,classes=["card-title"]))
+    if desc:
+        section.add(subtitle(desc))
+    row.pack_start(section,True,True,0)
+    if control:
+        control.set_valign(Gtk.Align.CENTER)
+        row.add(control)
+    container.add(row)
+    return container
+
+
+class Pages:
+    def __init__(self,win,stack):
+        self.revert_preview=None
+        self.win,self.stack=win,stack
+        self.name=None
+        self.generation=0
+        self.busy=False
+        shell=box(True,12,"body")
+        bar=box(spacing=14)
+        bar.add(action("‹  Home",self.home))
+        self.page_icon=box()
+        bar.add(self.page_icon)
+        self.title=label("","section")
+        bar.pack_start(self.title,True,True,0)
+        self.reload=action("Refresh",self.refresh)
+        bar.add(self.reload)
+        shell.add(bar)
+        self.info=subtitle("")
+        shell.add(self.info)
+        self.scroll=Gtk.ScrolledWindow()
+        self.scroll.set_policy(Gtk.PolicyType.NEVER,Gtk.PolicyType.AUTOMATIC)
+        self.list=box(True,10)
+        self.list.set_margin_end(6)
+        self.scroll.add(self.list)
+        shell.pack_start(self.scroll,True,True,0)
+        stack.add_named(shell,"page")
+        win.connect("key-press-event",self.key)
+        win.connect("destroy",lambda *_:self.invalidate())
+
+    def invalidate(self):
+        self.generation+=1
+        self.name=None
+
+    def key(self,_,event):
+        if event.keyval==Gdk.KEY_Escape:
+            if self.revert_preview:
+                self.revert_preview()
+            elif self.name:
+                self.home()
+            else:
+                self.win.close()
+            return True
+        return False
+
+    def clear(self):
+        for w in self.list.get_children():
+            w.destroy()
+
+    def home(self):
+        self.invalidate()
+        self.stack.set_visible_child_name("home")
+        self.win.set_focus(None)
+        self.busy=False
+        self.clear()
+
+    def open(self,name):
+        self.scroll_pos=0
+        self.name=name
+        for child in self.page_icon.get_children():
+            child.destroy()
+        self.page_icon.add(icon_image(name,self.colors[name],22))
+        self.page_icon.show_all()
+        self.title.set_text(name)
+        self.stack.set_visible_child_name("page")
+        self.refresh()
+
+    def run(self,work,success,on_error=None):
+        self.generation+=1
+        token=self.generation
+        self.busy=True
+        self.reload.set_sensitive(False)
+        self.list.set_sensitive(False)
+        def complete(result,error):
+            if token!=self.generation:
+                return
+            self.busy=False
+            self.reload.set_sensitive(True)
+            self.list.set_sensitive(True)
+            if error is not None:
+                if on_error:
+                    on_error(error)
+                    return
+                self.info.set_text("Could not finish · "+error)
+                self.info.set_tooltip_text(error)
+                return
+            try:
+                success(result)
+            except Exception as exc:
+                self.info.set_text(str(exc))
+        def worker():
+            try:
+                result=work()
+            except Exception as exc:
+                GLib.idle_add(complete,None,str(exc))
+            else:
+                GLib.idle_add(complete,result,None)
+        threading.Thread(target=worker,daemon=True).start()
+
+    def refresh(self):
+        name=self.name
+        if self.list.get_children():
+            self.scroll_pos=self.scroll.get_vadjustment().get_value()
+        self.clear()
+        self.info.set_tooltip_text(None)
+        self.info.set_text("Loading…")
+        self.run(lambda:read_page(name),self.render)
+
+    def apply(self,*args):
+        if self.busy:
+            return
+        self.info.set_text("Applying…")
+        self.run(lambda:command(*args),lambda _:self.refresh())
+
+    def launch(self,*args):
+        try:
+            sp.Popen(args,start_new_session=True,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+        except OSError as exc:
+            self.info.set_text(str(exc))
+
+    def render(self,data):
+        self.info.set_text("")
+        getattr(self,"page_"+self.name.lower().replace("&","and").replace(" ","_"))(data)
+        self.list.show_all()
+        self.scroll.get_vadjustment().set_value(self.scroll_pos)
+
+    def copy(self,text):
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text,-1)
+        self.info.set_text("Copied to clipboard")
+
+    def controls(self,values):
+        readers={}
+        widgets={}
+        group=card("Session settings","Apply changes until Hyprland reloads. Copy Lua to reuse them.")
+        self.list.add(group)
+        for title,key,*params in OPTIONS[self.name]:
+            if key not in values:
+                continue
+            value=values[key]
+            row=box(spacing=10)
+            caption=label(title)
+            caption.set_size_request(210,-1)
+            row.pack_start(caption,True,True,0)
+            if not params:
+                widget=Gtk.Switch()
+                widget.set_active(bool(value))
+                readers[key]=widget.get_active
+            elif len(params)==1:
+                widget=chooser(params[0],int(value))
+                readers[key]=widget.get_active
+            else:
+                low,high,step=params
+                widget=Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL,min(low,value),max(high,value),step)
+                widget.set_size_request(420,-1)
+                widget.set_digits(0 if step>=1 else 2)
+                widget.set_value_pos(Gtk.PositionType.RIGHT)
+                widget.set_value(value)
+                readers[key]=lambda w=widget,d=step: int(round(w.get_value())) if d>=1 else round(w.get_value(),2)
+            widgets[key]=widget
+            widget.get_accessible().set_name(title)
+            row.add(widget)
+            group.add(row)
+        def changed():
+            return {k:get() for k,get in readers.items() if get()!=values[k]}
+        def apply():
+            edits=changed()
+            if edits:
+                self.apply("hyprctl","eval",expression(edits))
+            else:
+                self.info.set_text("No pending changes")
+        group.add(actions(action("Apply changes",apply,True),action("Reset edits",self.refresh),
+                          action("Copy Lua",lambda:self.copy(expression({k:get() for k,get in readers.items()})))))
+        slots=chooser(["Profile 1","Profile 2","Profile 3"])
+        def profile_path():
+            return (Path(GLib.get_user_state_dir())/"purple-settings"/
+                    (self.name.lower().replace(" ","-")+"-"+str(slots.get_active()+1)+".json"))
+        status=subtitle("Profiles store the controls above. Load a profile and press Apply changes to use it.")
+        def save():
+            path=profile_path()
+            try:
+                path.parent.mkdir(parents=True,exist_ok=True)
+                if path.exists():
+                    with tempfile.NamedTemporaryFile(dir=path.parent,prefix=path.stem+"-",suffix=".bak",delete=False) as backup:
+                        backup.write(path.read_bytes())
+                with tempfile.NamedTemporaryFile(mode="w",dir=path.parent,delete=False) as f:
+                    json.dump({key:get() for key,get in readers.items()},f)
+                Path(f.name).replace(path)
+                status.set_text("Saved "+slots.get_active_text()+" for "+self.name+".")
+            except OSError as error:
+                status.set_text(str(error))
+        def load():
+            try:
+                data=json.loads(profile_path().read_text())
+                if not isinstance(data,dict): raise ValueError("Invalid profile")
+                for key,w in widgets.items():
+                    value=data.get(key)
+                    if isinstance(w,Gtk.Switch) and type(value) is bool:
+                        w.set_active(value)
+                    elif isinstance(w,Gtk.ComboBoxText) and type(value) is int and 0<=value<len(w.get_model()):
+                        w.set_active(value)
+                    elif isinstance(w,Gtk.Scale) and type(value) in (int,float) and math.isfinite(value):
+                        w.set_value(value)
+                status.set_text("Loaded "+slots.get_active_text()+". Review your settings and press Apply changes.")
+            except FileNotFoundError:
+                status.set_text("This profile is empty.")
+            except (OSError,ValueError,OverflowError) as error:
+                status.set_text(str(error))
+        group.add(actions(slots,action("Save profile",save),action("Load profile",load)))
+        group.add(status)
+
+
+    def preview(self,m,mode,scale):
+        previous=monitor_rule(m,f'{m["width"]}x{m["height"]}@{m["refreshRate"]}',m["scale"])
+        proposed=monitor_rule(m,mode,scale)
+        started=time.monotonic()
+        guard=sp.Popen([sys.executable,"-c",WATCHDOG,previous],stdin=sp.PIPE,stdout=sp.DEVNULL)
+        self.win.set_sensitive(False)
+        def trial():
+            command("hyprctl","eval",proposed)
+            return next(x for x in hypr("monitors") if x["name"]==m["name"])
+        def finish(keep):
+            if keep:
+                try:
+                    guard.stdin.write(b"keep\n")
+                except BrokenPipeError:
+                    pass
+            try:
+                guard.stdin.close()
+            except BrokenPipeError:
+                pass
+            self.win.set_sensitive(True)
+            self.run(lambda:guard.wait(timeout=22),lambda _:self.refresh())
+        def confirm(actual):
+            self.win.set_sensitive(True)
+            self.win.present()
+            panel=box(True,16,"preview-panel")
+            panel.set_halign(Gtk.Align.CENTER)
+            panel.set_valign(Gtk.Align.CENTER)
+            panel.set_size_request(540,-1)
+            panel.add(icon_image("Display","lilac",48))
+            def centered(text,name):
+                item=label(text,name)
+                item.set_xalign(.5)
+                panel.add(item)
+                return item
+            centered("Keep these display settings?","question")
+            centered(display_text(actual),"new-mode")
+            centered("Previous   "+display_text(m),"old-mode")
+            progress=Gtk.ProgressBar()
+            panel.add(progress)
+            remaining=centered("","remaining")
+            deadline=min(started+14,time.monotonic()+10)
+            def decide(keep):
+                if not self.revert_preview:
+                    return
+                self.revert_preview=None
+                self.stack.set_visible_child_name("page")
+                panel.destroy()
+                finish(keep and time.monotonic()<deadline)
+            self.revert_preview=lambda:decide(False)
+            buttons=box(spacing=14)
+            buttons.set_homogeneous(True)
+            revert=action("Revert",self.revert_preview)
+            buttons.add(revert)
+            buttons.add(action("Keep changes",lambda:decide(True),True))
+            panel.add(buttons)
+            self.stack.add_named(panel,"preview")
+            panel.show_all()
+            self.stack.set_visible_child_name("preview")
+            revert.grab_focus()
+            def countdown():
+                if self.revert_preview is None or self.name is None:
+                    return False
+                left=deadline-time.monotonic()
+                if left<=0:
+                    decide(False)
+                    return False
+                progress.set_fraction(left/10)
+                seconds=math.ceil(left)
+                remaining.set_text(f"Reverting in {seconds} second"+("s" if seconds!=1 else "")+"   ·   Esc to revert")
+                return True
+            if countdown():
+                GLib.timeout_add(100,countdown)
+        def failed(error):
+            guard.stdin.close()
+            self.win.set_sensitive(True)
+            self.info.set_text("Display preview failed · "+error)
+        self.run(trial,confirm,failed)
+
+    def mixer(self,title,desc,volume,muted,volume_cmd,mute_cmd):
+        c=card(title,desc,action("Unmute" if muted else "Mute",lambda:self.apply(*mute_cmd,"toggle")))
+        line=box(spacing=14)
+        slider=Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL,0,max(100,volume),1)
+        slider.set_value(volume)
+        slider.set_draw_value(False)
+        slider.get_accessible().set_name(title)
+        value=label(f"{volume}%")
+        value.set_width_chars(5)
+        slider.connect("value-changed",lambda s:value.set_text(f"{round(s.get_value())}%"))
+        line.pack_start(slider,True,True,0)
+        line.add(value)
+        line.add(action("Apply",lambda:self.apply(*volume_cmd,f"{round(slider.get_value())}%"),True))
+        c.add(line)
+        self.list.add(c)
+        return c
+
+
+    def page_display(self,data):
+        monitors,settings=data
+        self.info.set_text("Preview a mode for 10 seconds  ·  Display changes last until Hyprland reloads.")
+        for m in monitors:
+            c=card(m["name"],m.get("description"),label(display_text(m)))
+            modes=list(dict.fromkeys(mode.removesuffix("Hz") for mode in m["availableModes"]
+                       if re.fullmatch(r"\d+x\d+@\d+(?:\.\d+)?Hz",mode)))
+            if modes and len(monitors)==1 and not m["transform"]:
+                current=f'{m["width"]}x{m["height"]}@{m["refreshRate"]:.2f}'
+                mode=chooser([mode_text(s) for s in modes],modes.index(current) if current in modes else 0)
+                scale=Gtk.ComboBoxText()
+                def filter_scales(*_):
+                    w,h=map(int,modes[mode.get_active()].split("@")[0].split("x"))
+                    scale.remove_all()
+                    choices=sorted({1.,1.25,1.5,1.75,2.,2.5,3.,m["scale"]})
+                    for n in choices:
+                        if (w/n>=886 and h/n>=644 and (w/n).is_integer() and (h/n).is_integer()):
+                            scale.append(str(n),f"{n*100:g}%")
+                    if not scale.set_active_id(str(m["scale"])):
+                        scale.set_active(0)
+                    preview.set_sensitive(scale.get_active()!=-1)
+                preview=action("Preview",lambda:self.preview(m,modes[mode.get_active()],float(scale.get_active_id())),True)
+                mode.connect("changed",filter_scales)
+                filter_scales()
+                c.add(actions(mode,scale,preview))
+                c.add(subtitle("Only scales that fit Settings are available. Unconfirmed changes revert automatically."))
+            else:
+                details=subtitle(" · ".join(map(mode_text,modes)))
+                c.add(details)
+            self.list.add(c)
+        self.controls(settings)
+
+    def page_sound(self,data):
+        rows,devices,streams=data
+        self.info.set_text("PipeWire  ·  Change defaults, adjust volume or mix active applications.")
+        for (title,device,desc,volume,muted),kind in zip(rows,("sink","source")):
+            if desc:
+                c=self.mixer(title,desc,volume,muted,("wpctl","set-volume",device),("wpctl","set-mute",device))
+            else:
+                c=card(title,"No default device")
+                self.list.add(c)
+            default,choices=devices.get(kind,(None,[]))
+            if choices:
+                names=[d["name"] for d in choices]
+                menu=chooser([d["description"] for d in choices],names.index(default) if default in names else 0)
+                line=actions(menu,action("Set default",lambda k=kind,n=names,w=menu:self.apply("pactl","set-default-"+k,n[w.get_active()])))
+                if kind=="sink":
+                    line.add(action("Test sound",lambda w=menu,n=names:self.launch("paplay","--device="+n[w.get_active()],str(SCRIPTS/"soft-chime.wav"))))
+                c.add(line)
+        self.list.add(action("Open Pavucontrol",lambda:self.launch("pavucontrol")))
+        self.list.add(label("Application mixer","section"))
+        if not streams:
+            self.list.add(subtitle("Play audio and refresh to see available streams."))
+        for stream in streams:
+            props=stream["properties"]
+            idx=str(stream["index"])
+            vol=max((v["value"] for v in stream["volume"].values()),default=0)
+            self.mixer(props.get("application.name","Stream")[:45],props.get("media.name","Audio"),
+                       round(vol*100/65536),stream["mute"],("pactl","set-sink-input-volume",idx),
+                       ("pactl","set-sink-input-mute",idx))
+
+    def page_network(self,data):
+        links,routes=data
+        self.info.set_text("Live traffic  ·  Rates update every second. Totals are measured since each interface started.")
+        rates={}
+        gateways={r["dev"]:r.get("gateway","Direct") for r in routes if "dev" in r}
+        for link in sorted(links,key=lambda l:l["ifname"] not in gateways):
+            name=link["ifname"]
+            if name=="lo": continue
+            addresses=[a["local"] for a in link.get("addr_info",[]) if a["family"]=="inet"]
+            ip=", ".join(addresses)
+            desc=(ip or "No IPv4 address")+"   ·   "+link["operstate"].title()
+            if name in gateways: desc+="   ·   Gateway "+gateways[name]
+            c=card(name,desc,action("Copy IP",lambda text=ip:self.copy(text)) if ip else None)
+            stats=box(spacing=8)
+            stats.set_homogeneous(True)
+            rates[name]=[]
+            for title,color in (("Download","green"),("Upload","blue"),("Received",None),("Sent",None)):
+                metric=box(True,5)
+                metric.get_style_context().add_class("metric")
+                heading=box(spacing=6)
+                if color:
+                    heading.add(icon_image(title,color,15))
+                heading.add(subtitle(title))
+                metric.add(heading)
+                value=label("—",classes=["metric-value",title.lower()])
+                metric.add(value)
+                rates[name].append(value)
+                stats.add(metric)
+            c.add(stats)
+            more=Gtk.Expander(label="Connection details")
+            more.add(label("MAC  "+link.get("address","—")+"    ·    MTU  "+str(link.get("mtu","—"))+
+                "".join("\nIPv6  "+a["local"] for a in link.get("addr_info",[]) if a["family"]=="inet6")))
+            c.add(more)
+            self.list.add(c)
+        if not rates:
+            self.list.add(card("No active connections","Connect to a network and press Refresh."))
+            return
+        prev=network_counters()
+        for name,fields in rates.items():
+            if name in prev[1]:
+                for field,value in zip(fields[2:],prev[1][name]):
+                    field.set_text(size(value))
+        token=self.generation
+        def tick():
+            nonlocal prev
+            if token!=self.generation: return False
+            now=network_counters()
+            for name,w in rates.items():
+                if name not in now[1] or name not in prev[1]:
+                    for field in w:
+                        field.set_text("—")
+                    continue
+                rx,tx=now[1][name]
+                down,up=[size(max(0,x-y)/(now[0]-prev[0])) for x,y in zip(now[1][name],prev[1][name])]
+                for field,text in zip(w,(down+"/s",up+"/s",size(rx),size(tx))):
+                    field.set_text(text)
+            prev=now
+            return True
+        GLib.timeout_add(1000,tick)
+
+    def show_wallpaper(self,path,pix):
+        page=box(True,14)
+        page.set_halign(Gtk.Align.CENTER)
+        page.set_valign(Gtk.Align.CENTER)
+        page.add(picture(pix,768,432))
+        bar=box(spacing=14)
+        def back():
+            self.revert_preview=None
+            self.stack.set_visible_child_name("page")
+            page.destroy()
+        def apply():
+            back()
+            self.apply(str(SCRIPTS/"wallpaper.py"),str(path))
+        self.revert_preview=back
+        bar.add(action("‹  Back",back))
+        bar.pack_start(box(),True,True,0)
+        bar.add(action("Apply wallpaper",apply,True))
+        page.add(bar)
+        self.stack.add_named(page,"wallpaper")
+        page.show_all()
+        self.stack.set_visible_child_name("wallpaper")
+
+    def page_appearance(self,data):
+        current,paths,settings=data
+        self.info.set_text("Select a wallpaper to preview it. Apply wallpaper saves your choice for the next session.")
+        heading=box(spacing=14)
+        heading.pack_start(label("Wallpapers","section"),True,True,0)
+        if not paths:
+            heading.add(subtitle("Add images to ~/.config/hypr/wallpapers/"))
+        heading.add(action("Open folder",lambda:self.launch("xdg-open",str(Path.home()/".config/hypr/wallpapers"))))
+        self.list.add(heading)
+        grid=Gtk.Grid(column_spacing=10,row_spacing=10,column_homogeneous=True)
+        self.list.add(grid)
+        self.controls(settings)
+        token=self.generation
+        def ready(button,frame,path,pix):
+            if token!=self.generation:
+                return
+            frame.get_child().destroy()
+            if pix is None:
+                frame.add(subtitle("Preview unavailable"))
+            else:
+                frame.add(picture(pix,240,135))
+                button.set_sensitive(True)
+                button.connect("clicked",lambda _:self.show_wallpaper(path,pix))
+            frame.show_all()
+        def load(button,frame,path):
+            if token!=self.generation:
+                return
+            try:
+                stat=path.stat()
+                pix=wallpaper_preview(path,stat.st_mtime_ns,stat.st_size)
+            except (OSError,GLib.Error,ValueError):
+                pix=None
+            GLib.idle_add(ready,button,frame,path,pix)
+        for i,path in enumerate(sorted(paths,key=lambda p:p!=current)):
+            b=Gtk.Button()
+            b.get_style_context().add_class("wallpaper")
+            b.set_sensitive(False)
+            b.get_accessible().set_name("Preview "+path.name)
+            if path==current:
+                b.get_style_context().add_class("accent")
+            frame=Gtk.Alignment(xalign=.5,yalign=.5,xscale=0,yscale=0)
+            frame.set_size_request(240,135)
+            frame.add(subtitle("Loading…"))
+            b.add(frame)
+            grid.attach(b,i%3,i//3,1,1)
+            images_pool.submit(load,b,frame,path)
+
+    def page_input_devices(self,data):
+        devices,settings=data
+        self.info.set_text("Keyboard layout and pointer speed  ·  Session changes only.")
+        for k in devices["keyboards"]:
+            if not k.get("main"):
+                continue
+            choices=box(spacing=6)
+            for i,layout in enumerate(k["layout"].split(",")):
+                choices.add(action(layout.strip().upper(),lambda n=k["name"],idx=i:self.apply("hyprctl","switchxkblayout",n,str(idx))))
+            self.list.add(card(k["active_keymap"],k["name"],choices))
+        self.controls(settings)
+
+    def page_notifications(self,data):
+        quiet,count=data
+        self.info.set_text("SwayNC  ·  Super + N opens the notification center.")
+        self.list.add(card("Do not disturb","On" if quiet else "Off",
+                           action("Turn off" if quiet else "Turn on",lambda:self.apply("swaync-client","-df" if quiet else "-dn"),True)))
+        self.list.add(card("Notification center",f"{count} notifications",action("Open",lambda:self.apply("swaync-client","-op"))))
+        self.list.add(card("Test notification","Super + Shift + N",
+                           action("Send test",lambda:self.apply("notify-send","-a","Settings","-t","4000","SwayNC test","Notifications are working."))))
+
+        self.list.add(card("Pop-up notifications","Keep messages in the notification center.",
+            actions(action("Hide latest",lambda:self.apply("swaync-client","--hide-latest")),
+                    action("Hide all",lambda:self.apply("swaync-client","--hide-all")))))
+        self.list.add(card("Notification panel","Close the panel without dismissing messages.",
+                           action("Close panel",lambda:self.apply("swaync-client","-cp"))))
+        self.list.add(card("Reload styling","Read the current SwayNC stylesheet from disk.",
+                           action("Reload CSS",lambda:self.apply("swaync-client","-rs"))))
+
+    def page_default_apps(self,_):
+        self.info.set_text("Choose defaults for desktop apps  ·  Each change backs up existing file associations.")
+        for title,types in TYPES:
+            default=Gio.AppInfo.get_default_for_type(types[0],False)
+            candidates={}
+            for t in types:
+                for app in Gio.AppInfo.get_all_for_type(t):
+                    if app.get_id() and app.should_show():
+                        candidates[app.get_id()]=app
+            if default:
+                candidates[default.get_id()]=default
+            apps=sorted(candidates.values(),key=lambda a:a.get_display_name().lower())
+            if not apps:
+                self.list.add(card(title,"No compatible apps installed"))
+                continue
+            selected=next((i for i,a in enumerate(apps) if default and a.equal(default)),0)
+            menu=chooser([a.get_display_name() for a in apps],selected)
+            def change(w=menu,items=apps,mimes=types):
+                app=items[w.get_active()]
+                self.run(lambda:association(app,mimes),lambda _:self.refresh())
+            self.list.add(card(title,", ".join(types),actions(menu,action("Set default",change,True))))
+
+    def world_clock(self):
+        zones=sorted(available_timezones())
+        if not zones: return
+        menu=chooser(zones,zones.index("UTC") if "UTC" in zones else 0)
+        clock=label("")
+        fmt=Gtk.CheckButton(label="12-hour")
+        def current():
+            return datetime.now(ZoneInfo(zones[menu.get_active()])).strftime(
+                "%a %d %b  ·  "+("%I:%M:%S %p" if fmt.get_active() else "%H:%M:%S")+" %Z")
+        token=self.generation
+        def tick(*_):
+            if token!=self.generation: return False
+            clock.set_text(current())
+            return True
+        menu.connect("changed",tick)
+        fmt.connect("toggled",tick)
+        tick()
+        GLib.timeout_add_seconds(1,tick)
+        self.list.add(card("World clock","Compare time zones without changing the system clock.",
+                           actions(menu,fmt)))
+        self.list.add(actions(clock,action("Copy time",lambda:self.copy(current()))))
+
+    def resources(self):
+        group=card("System activity","Updated every second")
+        bars={}
+        for name in ("CPU","Memory","Home"):
+            bar=Gtk.ProgressBar(show_text=True)
+            bars[name]=bar
+            group.add(bar)
+        self.list.add(group)
+        token=self.generation
+        previous=None
+        def tick():
+            nonlocal previous
+            if token!=self.generation: return False
+            cpu=list(map(int,Path("/proc/stat").read_text().splitlines()[0].split()[1:9]))
+            total=sum(cpu)
+            idle=cpu[3]+cpu[4]
+            mem={r.split(":")[0]:int(r.split()[1])*1024 for r in Path("/proc/meminfo").read_text().splitlines()}
+            disk=shutil.disk_usage(Path.home())
+            if previous:
+                usage=1-(idle-previous[1])/max(1,total-previous[0])
+                bars["CPU"].set_fraction(max(0,min(1,usage)))
+                bars["CPU"].set_text(f"CPU   {usage:.0%}")
+            else:
+                bars["CPU"].set_text("CPU   Measuring…")
+            previous=total,idle
+            for title,used,capacity in (("Memory",mem["MemTotal"]-mem["MemAvailable"],mem["MemTotal"]),
+                                         ("Home",disk.used,disk.total)):
+                bars[title].set_fraction(used/capacity)
+                bars[title].set_text(f"{title}   {size(used)} of {size(capacity)}")
+            return True
+        tick()
+        GLib.timeout_add_seconds(1,tick)
+
+    def page_date_and_time(self,_):
+        from tray_calendar import CalendarPanel
+        self.info.set_text("Calendar notes save automatically  ·  Keep Waybar running for alarms.")
+        clock=label("","title")
+        self.list.add(clock)
+        token=self.generation
+        def tick():
+            if self.generation!=token:
+                return False
+            clock.set_text(datetime.now().astimezone().strftime("%A, %d %B   ·   %H:%M:%S   %Z"))
+            return True
+        tick()
+        GLib.timeout_add_seconds(1,tick)
+        row=box(spacing=14)
+        row.add(CalendarPanel())
+        tools=runpy.run_path(str(SCRIPTS/"clock-tools.py"))["clock_panel"]()
+        tools.set_valign(Gtk.Align.START)
+        tools.get_style_context().add_class("card")
+        row.pack_start(tools,True,True,0)
+        self.list.add(row)
+        self.world_clock()
+
+    def page_about(self,rows):
+        self.info.set_text("Local system information")
+        self.resources()
+        group=box(True,16)
+        group.get_style_context().add_class("card")
+        for name,value in rows:
+            line=box(spacing=15)
+            line.pack_start(label(name,classes=["description"]),True,True,0)
+            line.add(label(value))
+            group.add(line)
+        self.list.add(group)
+        def copy():
+            text="\n".join(f"{k}: {v}" for k,v in rows)
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text,-1)
+            self.info.set_text("System information copied")
+        self.list.add(action("Copy system information",copy))
+
+
+def build(app):
+    if app.get_active_window():
+        app.get_active_window().present()
+        return
+    win=Gtk.ApplicationWindow(application=app, title="Settings")
+    win.set_icon_name("preferences-system")
+    win.set_resizable(False)
+    win.set_decorated(False)
+    win.set_default_size(886,610)
+    css=Gtk.CssProvider()
+    css.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(win.get_screen(),css,800)
+    root=box(True)
+    win.add(root)
+    header=box(spacing=12,name="header")
+    drag=Gtk.EventBox()
+    drag.add(header)
+    drag.connect("button-press-event",lambda _,e: win.begin_move_drag(1,int(e.x_root),int(e.y_root),e.time) if e.button==1 else False)
+    root.add(drag)
+    header.add(icon_image("Settings","lilac",23))
+    header.add(label("Settings","title"))
+
+    close=Gtk.Button.new_from_icon_name("window-close-symbolic",Gtk.IconSize.BUTTON)
+    close.set_name("close")
+    close.set_tooltip_text("Close")
+    close.connect("clicked",lambda _:win.close())
+    header.pack_end(close,False,False,0)
+    body=box(True,16,"body")
+    stack=Gtk.Stack()
+    root.pack_start(stack,True,True,0)
+    stack.add_named(body,"home")
+    pages=Pages(win,stack)
+    win.pages=pages
+    hero=Gtk.Overlay()
+    art=Gtk.DrawingArea()
+    art.set_size_request(834,144)
+    art.connect("draw",landscape)
+    hero.add(art)
+    info=box(spacing=22,name="hero")
+    info.set_valign(Gtk.Align.CENTER)
+    info.add(label("","arch",["glyph"]))
+    identity=box(True,3)
+    identity.add(label(platform.node(),"host"))
+    identity.add(label("Arch Linux   ·   Hyprland","os"))
+    cpu=next((s.split(':',1)[1].strip() for s in Path('/proc/cpuinfo').read_text().splitlines() if s.startswith('model name')),platform.machine())
+    memory=int(Path('/proc/meminfo').read_text().split()[1])/1048576
+    identity.add(label(f"{cpu.replace(' Quad-Core Processor','')}   ·   {memory:.1f} GiB RAM","spec"))
+    info.add(identity)
+    hero.add_overlay(info)
+    body.add(hero)
+    body.add(label("System settings","section"))
+    grid=Gtk.Grid(column_spacing=12,row_spacing=12,column_homogeneous=True,row_homogeneous=True)
+    body.add(grid)
+    items=[
+        ("Display","Monitors and effects","lilac"),
+        ("Sound","Output and microphone","pink"),
+        ("Network","Connections and traffic","blue"),
+        ("Appearance","Wallpapers and windows","pink"),
+        ("Input devices","Keyboard and mouse","green"),
+        ("Notifications","Alerts and Do Not Disturb","gold"),
+        ("Default apps","Browser, files and media","blue"),
+        ("Date & time","Calendar, alarms and timers","lilac"),
+        ("About","Hardware and software","green"),
+    ]
+    pages.colors={title:color for title,_,color in items}
+    for i,(title,desc,color) in enumerate(items):
+        card=box(spacing=12)
+        card.get_style_context().add_class("card")
+        badge=icon_image(title,color)
+        badge.get_style_context().add_class("badge")
+        badge.get_style_context().add_class(color)
+        badge.set_valign(Gtk.Align.CENTER)
+        card.add(badge)
+        text=box(True,3)
+        text.set_valign(Gtk.Align.CENTER)
+        text.add(label(title,classes=["card-title"]))
+        text.add(label(desc,classes=["description"]))
+        card.add(text)
+        tile=Gtk.Button()
+        tile.set_name("tile")
+        tile.set_focus_on_click(False)
+        tile.add(card)
+        tile.connect("clicked",lambda _,name=title:pages.open(name))
+        grid.attach(tile,i%3,i//3,1,1)
+    footer=box()
+    footer.add(label("Purple Hypr Rise","footer"))
+    footer.pack_end(label("Linux "+platform.release(),"footer"),False,False,0)
+    body.add(footer)
+    win.show_all()
+
+
+app=Gtk.Application(application_id="org.fillos.PurpleSettings")
+app.connect("activate",build)
+raise SystemExit(app.run())

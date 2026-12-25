@@ -8,17 +8,29 @@ import subprocess as sp
 import sys
 import time
 
-folder = Path.home() / ".config/hypr"
-selection = folder / ".selected-wallpaper"
-default = folder / "wallpaper22.png"
+root = Path.home() / ".config/hypr"
+folder = root / "wallpapers"
+selection = root / ".selected-wallpaper"
+extensions = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+
+
+def images():
+    # An image in the new folder takes priority over an older copy.
+    files = {}
+    for directory in (root, folder):
+        if directory.is_dir():
+            for path in directory.iterdir():
+                if path.suffix.lower() in extensions and path.is_file():
+                    files[path.name] = path
+    return sorted(files.values(), key=lambda path: path.name.casefold())
 
 
 def current():
-    if selection.exists():
-        path = folder / selection.read_text()
-        if path.parent == folder and path.is_file():
-            return path
-    return default
+    choices = {p.name: p for p in images()}
+    selected = selection.read_text().strip() if selection.is_file() else ""
+    return choices.get(selected) or choices.get("wallpaper22.png") or next(
+        iter(choices.values()), folder / "wallpaper22.png"
+    )
 
 
 def backgrounds():
@@ -28,7 +40,7 @@ def backgrounds():
 
 
 def apply(path):
-    if path.parent != folder or not path.is_file():
+    if path not in images():
         raise ValueError(path)
     old = backgrounds()
     player = sp.Popen(["mpvpaper", "-o", "no-audio image-display-duration=inf panscan=1",
